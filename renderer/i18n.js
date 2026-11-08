@@ -51,7 +51,7 @@
     'Top Left': 'أعلى اليسار', 'Top Center': 'أعلى الوسط', 'Top Right': 'أعلى اليمين', 'Middle Left': 'وسط اليسار', 'Middle Center': 'وسط الوسط', 'Middle Right': 'وسط اليمين', 'Bottom Left': 'أسفل اليسار', 'Bottom Center': 'أسفل الوسط', 'Bottom Right': 'أسفل اليمين',
     'With Text Wrapping': 'مع التفاف النص', 'Insert Shapes': 'إدراج أشكال',
     // ---- ruler & status bar
-    'First Line Indent': 'مسافة بادئة للسطر الأول', 'Hanging Indent': 'مسافة بادئة معلقة', 'Right Indent': 'مسافة بادئة يمنى', 'Left Margin': 'الهامش الأيسر', 'Right Margin': 'الهامش الأيمن', 'Tab: Left': 'علامة جدولة: يسار',
+    'First Line Indent': 'مسافة بادئة للسطر الأول', 'Top Margin': 'الهامش العلوي', 'Bottom Margin': 'الهامش السفلي', 'Hanging Indent': 'مسافة بادئة معلقة', 'Right Indent': 'مسافة بادئة يمنى', 'Left Margin': 'الهامش الأيسر', 'Right Margin': 'الهامش الأيمن', 'Tab: Left': 'علامة جدولة: يسار',
     'English (U.S.)': 'الإنجليزية (الولايات المتحدة)', 'Arabic (Iraq)': 'العربية (العراق)', 'Proofing': 'تدقيق',
     'Spelling: checking as you type': 'التدقيق الإملائي: يتم أثناء الكتابة', 'Spelling: off': 'التدقيق الإملائي: متوقف', 'Zoom level. Click to open the Zoom dialog box': 'مستوى التكبير/التصغير. انقر لفتح مربع الحوار',
     'Page number in document. Click to open Go To': 'رقم الصفحة في المستند. انقر لفتح "انتقال إلى"', 'Number of words in document. Click to open Word Count': 'عدد الكلمات في المستند. انقر لفتح "عدد الكلمات"',

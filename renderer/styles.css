@@ -173,6 +173,12 @@ body.ribbon-collapsed.ribbon-peek #ribbon { display: block; position: absolute; 
 #ruler-wrap { flex: 1; position: relative; overflow: hidden; }
 #ruler { position: absolute; top: 2px; left: 0; height: 16px; cursor: default; }
 body.hide-ruler #ruler-row, body.view-web #ruler-row, body.view-draft #ruler-row { display: none; }
+/* vertical ruler: the page that has the cursor, beside the pages (Word's vertical ruler) */
+#vruler-wrap { width: 20px; flex: none; position: relative; overflow: hidden; background: var(--workspace); border-right: 1px solid #a9bcb9; }
+#vruler { position: absolute; left: 2px; top: 0; width: 16px; }
+[dir=rtl] #vruler-wrap { order: 2; border-right: none; border-left: 1px solid #a9bcb9; }
+body.hide-ruler #vruler-wrap, body.view-web #vruler-wrap, body.view-draft #vruler-wrap, body.fullscreen-reading #vruler-wrap { display: none; }
+@media print { #vruler-wrap { display: none !important; } }
 
 /* ---------------- Main / workspace ---------------- */
 #main { flex: 1; display: flex; min-height: 0; }

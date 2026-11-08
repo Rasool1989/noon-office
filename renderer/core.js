@@ -683,7 +683,81 @@
     tri(fx, false);         // first line indent
     tri(lx, true);          // hanging indent
     tri(rx, true);          // end (right / left) indent
+    FW.drawVRuler && FW.drawVRuler();
   };
+
+  // ------------------------------------------------------------ vertical ruler
+  // Word shows it beside the page that holds the cursor: grey margins, white text area,
+  // numbers counted from the top margin; dragging a margin edge changes the top / bottom margin.
+  const vruler = $('#vruler');
+  FW.drawVRuler = () => {
+    if (!vruler || !FW.view.ruler || FW.view.mode !== 'print') return;
+    const wrap = $('#vruler-wrap');
+    const dpr = window.devicePixelRatio || 1;
+    const W = 16, H = wrap.clientHeight;
+    if (!H) return;
+    vruler.width = W * dpr; vruler.height = H * dpr;
+    vruler.style.height = H + 'px';
+    const ctx = vruler.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const z = FW.view.zoom, pg = FW.page;
+    const page = Math.max(1, Math.min(FW.pageCount || 1, +($('#sb-page') && $('#sb-page').dataset.page) || 1));
+    const sheet = $('#sheets') && $('#sheets').children[page - 1];
+    if (!sheet) return;
+    const y0 = sheet.getBoundingClientRect().top - wrap.getBoundingClientRect().top, y1 = y0 + pg.height * z;
+    const mt = y0 + pg.margins.top * z, mb = y1 - pg.margins.bottom * z;
+    FW.vrulerGeom = { y0, y1, mt, mb, z };
+    ctx.fillStyle = '#dfe6e4'; ctx.fillRect(1, y0, W - 2, y1 - y0);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(1, mt, W - 2, mb - mt);
+    ctx.strokeStyle = '#9fb3b0'; ctx.strokeRect(.5, y0 + .5, W - 1, y1 - y0 - 1);
+    ctx.fillStyle = '#35504d';
+    ctx.font = '9px Segoe UI, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const [major, subs, mul] = (FW.unit ? FW.unit().ruler : null) || [IN, 8, 1];
+    const step = major * z / subs;
+    const half = subs % 2 === 0 ? subs / 2 : -1, quarter = subs % 4 === 0 ? subs / 4 : -1;
+    for (let dir = -1; dir <= 1; dir += 2) {
+      for (let i = dir === 1 ? 0 : 1; ; i++) {
+        const y = mt + dir * i * step;
+        if (y < y0 - 1 || y > y1 + 1) break;
+        if (y < -20 || y > H + 20) { if ((dir === 1 && y > H) || (dir === -1 && y < 0)) break; continue; }
+        const k = i % subs;
+        if (k === 0 && i) { if (step * subs > 18) ctx.fillText(String((i / subs) * mul), W / 2, y + .5); else ctx.fillRect(4, Math.round(y), 8, 1); }
+        else if (k === half) { ctx.fillRect(5, Math.round(y), 6, 1); }
+        else if (z > 0.6 && quarter > 0 && k % quarter === 0) { ctx.fillRect(7, Math.round(y), 2, 1); }
+        else if (z > 1.2 && step > 3) { ctx.fillRect(7.5, Math.round(y), 1, 1); }
+      }
+    }
+  };
+  (() => {
+    if (!vruler) return;
+    let drag = null;
+    const hit = (y) => { const g = FW.vrulerGeom; if (!g) return null; if (Math.abs(y - g.mt) <= 3) return 'mtop'; if (Math.abs(y - g.mb) <= 3) return 'mbottom'; return null; };
+    vruler.addEventListener('mousemove', (e) => {
+      if (drag) return;
+      const h = hit(e.offsetY);
+      vruler.style.cursor = h ? 'ns-resize' : 'default';
+      vruler.title = h === 'mtop' ? (FW.t ? FW.t('Top Margin') : 'Top Margin') : h === 'mbottom' ? (FW.t ? FW.t('Bottom Margin') : 'Bottom Margin') : '';
+    });
+    vruler.addEventListener('mousedown', (e) => {
+      const h = hit(e.offsetY);
+      if (!h) return;
+      e.preventDefault();
+      FW.capture('cmd');
+      drag = { h, startY: e.clientY, margins: { ...FW.page.margins } };
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!drag) return;
+      const g = FW.vrulerGeom, pg = FW.page;
+      const dy = (e.clientY - drag.startY) / g.z;
+      const snap = (v) => Math.round(v / (IN / 16)) * (IN / 16);
+      if (drag.h === 'mtop') pg.margins.top = Math.max(0, Math.min(pg.height - pg.margins.bottom - IN / 2, snap(drag.margins.top + dy)));
+      else pg.margins.bottom = Math.max(0, Math.min(pg.height - pg.margins.top - IN / 2, snap(drag.margins.bottom - dy)));
+      FW.applyPageSetup();
+      FW.markDirty();
+    });
+    window.addEventListener('mouseup', () => { if (drag) { drag = null; FW.afterChange(); } });
+  })();
 
   // ruler dragging: margins and indents
   (() => {

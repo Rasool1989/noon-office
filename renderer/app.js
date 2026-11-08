@@ -782,7 +782,7 @@
       page = Math.min(FW.pageCount, Math.max(1, Math.floor(top / (FW.page.height + FW.view.gap)) + 1));
     }
     $('#sb-page').textContent = `Page: ${page} of ${FW.pageCount}`;
-    $('#sb-page').dataset.page = page;
+    if (+$('#sb-page').dataset.page !== page) { $('#sb-page').dataset.page = page; FW.drawVRuler && FW.drawVRuler(); }
     // language of the text at the caret (Word shows it in the status bar)
     if (r) {
       const n = r.startContainer;
