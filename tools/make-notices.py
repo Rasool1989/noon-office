@@ -16,6 +16,9 @@ TEXTS = {
     'BSD-3-Clause (Foxit)': ('BSD 3-Clause License — Foxit fonts', read('renderer', 'pdf', 'standard_fonts', 'LICENSE_FOXIT')),
     'Zlib': ('zlib License', read('tools', 'licenses', 'Zlib.txt')),
     'Bitstream-Vera': ('Bitstream Vera Fonts License', read('tools', 'licenses', 'Bitstream-Vera.txt')),
+    'BSD-3-Clause (ieee754)': ('BSD 3-Clause License — ieee754', read('tools', 'licenses', 'BSD-3-Clause-ieee754.txt')),
+    'ISC (inherits)': ('ISC License — inherits', read('tools', 'licenses', 'ISC-inherits.txt')),
+    'MIT and BSD-3-Clause (sha.js)': ('sha.js licence (MIT, with BSD-licensed parts by Paul Johnston)', read('tools', 'licenses', 'sha.js-LICENSE.txt')),
 }
 
 W, S, SL, PR, PE = 'Noon Writer', 'Noon Sheets', 'Noon Slides', 'Noon PDF Reader', 'Noon PDF Editor'
@@ -78,6 +81,28 @@ COMPONENTS = [
      'Copyright (c) 2021 Jason Johnston', 'https://github.com/lojjic/bidi-js', [], ''),
     ('Noto Naskh Arabic', '2.021', 'Arabic font embedded into PDFs that Noon PDF Editor saves', PDF, 'OFL-1.1 (Noto)',
      'Copyright 2022 The Noto Project Authors', 'https://github.com/notofonts/arabic', [], ''),
+    ('mdb-reader', '3.2.0', 'Reads Microsoft Access databases for Data › From Access', [S], 'MIT',
+     'Copyright (c) 2020 Andi Pätzold', 'https://github.com/andipaetzold/mdb-reader', [
+         ('fast-xml-parser 5.12, fast-xml-builder 1.3, strnum 2.5, anynum 1.0, is-unsafe 2.0, xml-naming 0.3, path-expression-matcher 1.6, @nodable/entities 3.1', 'MIT', 'Copyright (c) 2017-2026 Amit Kumar Gupta / Natural Intelligence'),
+         ('pako 2.2', 'MIT and Zlib', 'Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn; zlib port (C) 1995-2013 Jean-loup Gailly and Mark Adler'),
+         ('browserify-aes 1.2, create-hash 1.2, cipher-base 1.0, evp_bytestokey 1.0, ripemd160 2.0', 'MIT', 'Copyright (c) 2014-2017 browserify-aes and crypto-browserify contributors'),
+         ('md5.js 1.3, hash-base 3.1', 'MIT', 'Copyright (c) 2016 Kirill Fomichev'),
+         ('sha.js 2.4', 'MIT and BSD-3-Clause (sha.js)', 'Copyright (c) 2013-2018 sha.js contributors; parts Copyright (c) 1998-2009 Paul Johnston and others'),
+         ('buffer 6.0, safe-buffer 5.2', 'MIT', 'Copyright (c) Feross Aboukhadijeh, and other contributors'),
+         ('ieee754 1.2', 'BSD-3-Clause (ieee754)', 'Copyright 2008 Fair Oaks Labs, Inc.'),
+         ('base64-js 1.5', 'MIT', 'Copyright (c) 2014 Jameson Little'),
+         ('buffer-xor 1.0', 'MIT', 'Copyright (c) 2015 Daniel Cousens'),
+         ('to-buffer 1.2', 'MIT', 'Copyright (c) 2016 Mathias Buus'),
+         ('inherits 2.0', 'ISC (inherits)', 'Copyright (c) Isaac Z. Schlueter'),
+         ('readable-stream 2.3, string_decoder 1.1, core-util-is 1.0', 'MIT', 'Copyright Node.js contributors and Joyent, Inc.'),
+         ('process-nextick-args 2.0', 'MIT', 'Copyright (c) 2015 Calvin Metcalf'),
+         ('util-deprecate 1.0', 'MIT', 'Copyright (c) 2014 Nathan Rajlich'),
+         ('isarray 1.0', 'MIT', 'Copyright (c) 2013 Julian Gruber'),
+         ('call-bind, call-bound, call-bind-apply-helpers, define-data-property, es-define-property, es-errors, es-object-atoms, get-intrinsic, get-proto, gopd, has-symbols, hasown, is-callable, is-typed-array, possible-typed-array-names, set-function-length, typed-array-buffer, which-typed-array', 'MIT', 'Copyright (c) 2015-2025 Jordan Harband and contributors'),
+         ('available-typed-arrays, has-property-descriptors, has-tostringtag', 'MIT', 'Copyright (c) 2020-2022 Inspect JS'),
+         ('dunder-proto, math-intrinsics', 'MIT', 'Copyright (c) 2024 ECMAScript Shims'),
+         ('for-each, function-bind', 'MIT', 'Copyright (c) 2012-2013 Raynos'),
+     ], 'Bundled into renderer/sheets/vendor/mdb-reader.js with esbuild; tools/mdb-reader/ has the build recipe.'),
     ('Electron', '33.4.11', 'Desktop application runtime (desktop apps only)', ['Windows and Linux apps'], 'MIT',
      'Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc.', 'https://www.electronjs.org', [
          ('Chromium and its components', 'BSD-3-Clause and others', 'See LICENSES.chromium.html in the Noon Office installation folder'),

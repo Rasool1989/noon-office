@@ -448,7 +448,33 @@
   def('PERCENTILE PERCENTILE.INC', (a) => pctl(sorted([a[0]]), toNum(a[1])));
   def('QUARTILE QUARTILE.INC', (a) => pctl(sorted([a[0]]), toNum(a[1]) / 4));
   def('CORREL', (a) => { const x = to2D(a[0]).flat(), y = to2D(a[1]).flat(); const P = []; x.forEach((v, i) => { if (typeof v === 'number' && typeof y[i] === 'number') P.push([v, y[i]]); }); const n = P.length; if (n < 2) throw ERR['#DIV/0!']; const mx = P.reduce((s, p) => s + p[0], 0) / n, my = P.reduce((s, p) => s + p[1], 0) / n; let sxy = 0, sx = 0, sy = 0; for (const [u, w] of P) { sxy += (u - mx) * (w - my); sx += (u - mx) ** 2; sy += (w - my) ** 2; } return sxy / Math.sqrt(sx * sy); });
-  def('SUBTOTAL AGGREGATE', (a, ctx) => { const code = toNum(a[0]) % 100; const map = { 1: 'AVERAGE', 2: 'COUNT', 3: 'COUNTA', 4: 'MAX', 5: 'MIN', 6: 'PRODUCT', 7: 'STDEV', 8: 'STDEVP', 9: 'SUM', 10: 'VAR', 11: 'VARP' }; const f = FN[map[code]]; if (!f) throw ERR['#VALUE!']; return f(a.slice(ctx.fnName === 'AGGREGATE' ? 2 : 1), ctx); });
+  // SUBTOTAL leaves out other SUBTOTAL results and rows hidden by a filter (function numbers 101-111 also leave out rows hidden by hand);
+  // AGGREGATE's option says what to leave out
+  def('SUBTOTAL AGGREGATE', (a, ctx) => {
+    const agg = ctx.fnName === 'AGGREGATE'; const raw = toNum(a[0]); const code = raw % 100;
+    const map = { 1: 'AVERAGE', 2: 'COUNT', 3: 'COUNTA', 4: 'MAX', 5: 'MIN', 6: 'PRODUCT', 7: 'STDEV', 8: 'STDEVP', 9: 'SUM', 10: 'VAR', 11: 'VARP', 12: 'MEDIAN', 13: 'MODE', 14: 'LARGE', 15: 'SMALL' };
+    const f = FN[map[code]]; if (!f || (!agg && code > 11)) throw ERR['#VALUE!'];
+    const opt = agg ? toNum(argOr(a, 1, 0)) : 0;
+    const skipNested = !agg || opt <= 3, skipManual = agg ? [1, 3, 5, 7].includes(opt) : raw > 100, skipErr = agg && [2, 3, 6, 7].includes(opt);
+    const nested = /\b(SUBTOTAL|AGGREGATE)\s*\(/i;
+    const keep = (x) => {
+      if (!isRange(x) || x.si >= 100000) return x;
+      const sh = ctx.book.sheets[x.si]; if (!sh) return x;
+      const fh = new Set([...(sh.filter && sh.filter.hidden) || [], ...(sh.advFilter && sh.advFilter.hidden) || []]);
+      return { arr: x.toArray().map((row, i) => row.map((v, j) => {
+        const r = x.r1 + i, c = x.c1 + j; const cell = sh.get(r, c);
+        if (skipNested && cell && cell.f && nested.test(cell.f)) return null;
+        if (sh.hiddenR.has(r) && (skipManual || fh.has(r))) return null;
+        if (skipErr && isErr(v)) return null;
+        return v;
+      })) };
+    };
+    let rest = a.slice(agg ? 2 : 1);
+    if (agg && code >= 14) rest = [keep(rest[0]), rest[1]]; else rest = rest.map(keep);
+    return f(rest, ctx);
+  });
+  // What-If data tables: {=TABLE(row_input, column_input)} — worked out by the workbook
+  FN.TABLE = (args, ctx) => (ctx.book.tableValue ? ctx.book.tableValue(ctx.si, ctx.r, ctx.c) : ERR['#N/A']); FN.TABLE.lazy = true;
 
   // ---- logical
   FN.IF = (args, ctx) => { const c = toBool(ev(args[0], ctx)); const n = c ? args[1] : args[2]; if (!n || n.t === 'missing') return c ? (args[1] ? 0 : true) : false; const v = ev(n, ctx); return v; };

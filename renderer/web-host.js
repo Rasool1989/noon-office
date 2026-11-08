@@ -100,6 +100,22 @@
       if (!file) return null;
       return new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(file); });
     },
+    // Noon Sheets › Data: files to import (kept for this tab so connections can refresh) and web addresses
+    async dataPick(kind) {
+      const accept = { text: '.txt,.csv,.prn,.tsv,.tab', access: '.mdb,.accdb', xml: '.xml', json: '.json', workbook: '.xlsx,.xlsm,.xls,.csv' }[kind] || '.mdb,.accdb,.txt,.csv,.prn,.tsv,.xml,.json,.xlsx,.xlsm,.xls';
+      const f = await pickWithInput(accept);
+      return f ? host.registerFile(f) : null;
+    },
+    async dataRead(key) {
+      const rec = files.get(key);
+      if (!rec) throw new Error(tr('This file is no longer available in this browser tab. Please choose it again.'));
+      const f = rec.file || await rec.handle.getFile();
+      return { name: f.name, path: key, data: new Uint8Array(await f.arrayBuffer()), size: f.size, modified: f.lastModified };
+    },
+    async fetchUrl(url) {
+      const res = await fetch(url, { mode: 'cors' });
+      return { ok: res.ok, status: res.status, type: res.headers.get('content-type') || '', data: new Uint8Array(await res.arrayBuffer()), url: res.url || url };
+    },
     async readFile(key) {
       const rec = files.get(key);
       if (!rec) throw new Error('This file is no longer available in this browser tab. Please open it again.');

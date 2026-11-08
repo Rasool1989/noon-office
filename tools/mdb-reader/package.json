@@ -1,0 +1,7 @@
+{
+  "name": "noon-mdb-reader-bundle",
+  "private": true,
+  "description": "Builds renderer/sheets/vendor/mdb-reader.js (Data > From Access) from mdb-reader and its dependencies",
+  "dependencies": { "mdb-reader": "3.2.0", "buffer": "6.0.3" },
+  "devDependencies": { "esbuild": "0.24.0" }
+}

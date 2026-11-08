@@ -113,6 +113,33 @@
       }
     }
     const book = new M.Book();
+    // other workbooks that formulas refer to ([1]Sheet1!A1 in the file → [Book2.xlsx]Sheet1!A1), with the values Excel kept for them
+    const extNames = {};
+    let extNo = 0;
+    for (const er of desc(wbx, 'externalReference')) {
+      extNo++;
+      const rel = wbRels[attr(er, 'id')]; if (!rel) continue;
+      const lx = await read(rel.target); if (!lx) continue;
+      const lRels = await rels(rel.target);
+      const eb = desc1(FW.parseXML(lx), 'externalBook'); if (!eb) continue;
+      const pr = lRels[attr(eb, 'id')]; let path = pr ? pr.target : '';
+      try { path = decodeURIComponent(path.replace(/^file:\/\/\/?/i, '')); } catch {}
+      const name = path.split(/[\\/]/).pop() || ('Link' + extNo);
+      const cache = new M.Book();
+      const sns = desc(eb, 'sheetName').map(x => attr(x, 'val'));
+      sns.forEach(n => cache.sheets.push(new M.Sheet(n)));
+      for (const sd of desc(eb, 'sheetData')) {
+        const sh2 = cache.sheets[+attr(sd, 'sheetId')]; if (!sh2) continue;
+        for (const cEl of desc(sd, 'cell')) { const g = E.parseRef(attr(cEl, 'r') || ''); const vEl = kid(cEl, 'v'); if (!g || !vEl) continue; const t2 = attr(cEl, 't'); const tx = vEl.textContent; sh2.set(g.r1, g.c1, { v: t2 === 'str' || t2 === 's' ? tx : t2 === 'b' ? tx === '1' : t2 === 'e' ? (E.ERR[tx] || tx) : +tx }); }
+      }
+      if (!cache.sheets.length) cache.sheets.push(new M.Sheet('Sheet1'));
+      extNames[extNo] = name;
+      book.externals.push({ name, path, book: cache, cached: true });
+    }
+    const fixExt = (f) => {
+      if (!extNo || !/\[\d+\]/.test(f)) return f;
+      try { return E.tokenize(f).map(t => { if ((t.type === 'ref' || t.type === 'range' || t.type === 'name') && t.sheet && /^\[(\d+)\]/.test(t.sheet)) { const sheet = t.sheet.replace(/^\[(\d+)\]/, (m, n) => '[' + (extNames[n] || n) + ']'); return E.quoteSheet(sheet) + '!' + t.text.slice(t.text.lastIndexOf('!') + 1); } return t.text; }).join(''); } catch { return f; }
+    };
     const wbPr = desc1(wbx, 'workbookPr'); const date1904 = wbPr && /^(1|true)$/.test(attr(wbPr, 'date1904') || '');
     const sheetEls = desc(wbx, 'sheet');
     for (const se of sheetEls) {
@@ -124,7 +151,7 @@
       const sxText = await read(rel.target); if (!sxText) continue;
       const sx = FW.parseXML(sxText);
       const sRels = await rels(rel.target);
-      await readSheet(sh, sx, { sst, xfs, dxfs, date1904, theme, read, readBin, rels, sRels, sheetPath: rel.target, book });
+      await readSheet(sh, sx, { sst, xfs, dxfs, date1904, theme, read, readBin, rels, sRels, sheetPath: rel.target, book, fixExt });
     }
     const bv = desc1(wbx, 'workbookView'); if (bv && attr(bv, 'activeTab')) book.active = Math.min(+attr(bv, 'activeTab'), book.sheets.length - 1);
     if (book.sheets[book.active] && book.sheets[book.active].hidden) book.active = Math.max(0, book.sheets.findIndex(s => !s.hidden));
@@ -132,8 +159,11 @@
       const name = attr(dn, 'name'); const ref = dn.textContent; const local = attr(dn, 'localSheetId');
       if (/^_xlnm\.Print_Area$/i.test(name) && local != null) { const sh = book.sheets[+local]; const g = ref && E.parseRef(ref.replace(/^.*!/, '').replace(/\$/g, '')); if (sh && g) sh.print.area = g; continue; }
       if (/^_xlnm\./.test(name) || attr(dn, 'hidden') === '1') continue;
-      book.names.push({ name, ref, local: local != null ? +local : null });
+      book.names.push({ name, ref: fixExt(ref), local: local != null ? +local : null });
     }
+    // Noon's own saved settings: external data connections (Data › Connections)
+    const custom = await read('docProps/custom.xml');
+    if (custom) { for (const pEl of desc(FW.parseXML(custom), 'property')) if (attr(pEl, 'name') === 'NoonConnections') { try { const v = JSON.parse(pEl.textContent); if (Array.isArray(v)) book.connections = v; } catch {} } }
     const core = await read('docProps/core.xml');
     if (core) { const c = FW.parseXML(core); const t = desc1(c, 'title'), a = desc1(c, 'creator'); book.props = { title: t ? t.textContent : '', author: a ? a.textContent : '' }; }
     if (!book.sheets.length) book.sheets.push(new M.Sheet('Sheet1'));
@@ -142,7 +172,7 @@
 
   async function readSheet(sh, sx, ctx) {
     const root = sx.documentElement;
-    const sp = kid(root, 'sheetPr'); if (sp) { const tc = kid(sp, 'tabColor'); if (tc) sh.tabColor = colorOf(tc, ctx.theme); }
+    const sp = kid(root, 'sheetPr'); if (sp) { const tc = kid(sp, 'tabColor'); if (tc) sh.tabColor = colorOf(tc, ctx.theme); const op = kid(sp, 'outlinePr'); if (op) { if (/^(0|false)$/.test(attr(op, 'summaryBelow') || '')) sh.summaryBelow = false; if (/^(0|false)$/.test(attr(op, 'summaryRight') || '')) sh.summaryRight = false; } }
     const sv = desc1(root, 'sheetView');
     if (sv) {
       if (/^(1|true)$/.test(attr(sv, 'rightToLeft') || '')) sh.rtl = true;
@@ -160,14 +190,16 @@
       const a = +attr(col, 'min') - 1, b = Math.min(+attr(col, 'max') - 1, a + 300);
       const w = attr(col, 'width'); const hid = /^(1|true)$/.test(attr(col, 'hidden') || '');
       const st = attr(col, 'style');
-      for (let c = a; c <= b; c++) { if (w != null && (attr(col, 'customWidth') || Math.abs(pxFromWidth(+w) - sh.defW) > 1)) sh.colW.set(c, pxFromWidth(+w)); if (hid) sh.hiddenC.add(c); }
+      const ol = +(attr(col, 'outlineLevel') || 0);
+      for (let c = a; c <= b; c++) { if (w != null && (attr(col, 'customWidth') || Math.abs(pxFromWidth(+w) - sh.defW) > 1)) sh.colW.set(c, pxFromWidth(+w)); if (hid) sh.hiddenC.add(c); if (ol) sh.outlineC.set(c, Math.min(7, ol)); }
       void st;
     }
-    const shared = {};
+    const shared = {}; const dts = [];
     for (const row of desc(kid(root, 'sheetData'), 'row')) {
       const r = +attr(row, 'r') - 1;
       if (attr(row, 'ht') && /^(1|true)$/.test(attr(row, 'customHeight') || '1')) sh.rowH.set(r, Math.round(+attr(row, 'ht') * 96 / 72));
       if (/^(1|true)$/.test(attr(row, 'hidden') || '')) sh.hiddenR.add(r);
+      if (attr(row, 'outlineLevel') && +attr(row, 'outlineLevel') > 0) sh.outlineR.set(r, Math.min(7, +attr(row, 'outlineLevel')));
       const rowStyle = attr(row, 's') && /^(1|true)$/.test(attr(row, 'customFormat') || '') ? ctx.xfs[+attr(row, 's')] : null;
       let cIdx = -1;
       for (const c of kids(row, 'c')) {
@@ -190,7 +222,8 @@
           let f = fEl.textContent;
           const ft = attr(fEl, 't');
           if (ft === 'shared') { const si = attr(fEl, 'si'); if (f) shared[si] = { f, r: rr, c: cc }; else if (shared[si]) f = E.shiftFormula(shared[si].f, rr - shared[si].r, cc - shared[si].c); }
-          if (f && ft !== 'dataTable') { cell.f = f.replace(/_xlfn\.|_xlws\./g, '').replace(/_xludf\./g, ''); }
+          if (ft === 'dataTable' && attr(fEl, 'ref')) dts.push({ ref: attr(fEl, 'ref'), two: /^(1|true)$/.test(attr(fEl, 'dt2D') || ''), row: /^(1|true)$/.test(attr(fEl, 'dtr') || ''), r1: attr(fEl, 'r1'), r2: attr(fEl, 'r2') });
+          if (f && ft !== 'dataTable') { cell.f = ctx.fixExt(f.replace(/_xlfn\.|_xlws\./g, '').replace(/_xludf\./g, '')); }
           else if (ft === 'array' && f) cell.f = f;
         }
         if (v != null && !cell.f) cell.v = v;
@@ -198,7 +231,15 @@
         if (cell.v != null || cell.f || cell.s) sh.cells.set(M.key(rr, cc), cell);
       }
     }
+    // What-If data tables: every cell of the table works out {=TABLE(row input, column input)}
+    for (const d of dts) {
+      const g = E.parseRef(d.ref); if (!g) continue;
+      const rowIn = d.two ? d.r1 : d.row ? d.r1 : null, colIn = d.two ? d.r2 : d.row ? null : d.r1;
+      sh.dataTables.push({ g, rowIn: rowIn || null, colIn: colIn || null });
+      for (let r = g.r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) { const old = sh.get(r, c) || {}; sh.cells.set(M.key(r, c), { s: old.s, f: `TABLE(${rowIn || ''},${colIn || ''})`, cached: old.v }); }
+    }
     for (const mc of desc(kid(root, 'mergeCells'), 'mergeCell')) { const g = E.parseRef(attr(mc, 'ref')); if (g) sh.merges.push(g); }
+    for (const sc of desc(kid(root, 'scenarios'), 'scenario')) sh.scenarios.push({ name: attr(sc, 'name') || '', comment: attr(sc, 'comment') || '', user: attr(sc, 'user') || '', cells: kids(sc, 'inputCells').map(ic => ({ ref: attr(ic, 'r'), val: attr(ic, 'val') })) });
     const af = kid(root, 'autoFilter'); if (af && attr(af, 'ref')) { const g = E.parseRef(attr(af, 'ref')); if (g) { sh.filter = { g, crit: {} }; for (const fc of kids(af, 'filterColumn')) { const vals = desc(fc, 'filter').map(x => attr(x, 'val')); if (vals.length) sh.filter.crit[g.c1 + +attr(fc, 'colId')] = { values: vals, blanks: !!desc1(fc, 'filters') && /^(1|true)$/.test(attr(desc1(fc, 'filters'), 'blank') || '') }; } } }
     // conditional formatting
     for (const cf of kids(root, 'conditionalFormatting')) {
@@ -219,9 +260,15 @@
       }
     }
     for (const dv of desc(kid(root, 'dataValidations'), 'dataValidation')) {
-      if (attr(dv, 'type') !== 'list') continue;
-      const f1 = desc1(dv, 'formula1'); if (!f1) continue;
-      for (const g of (attr(dv, 'sqref') || '').split(/\s+/).map(E.parseRef).filter(Boolean)) sh.validations.push({ g, type: 'list', source: f1.textContent });
+      const type = attr(dv, 'type') || 'any';
+      const f1 = desc1(dv, 'formula1'), f2 = desc1(dv, 'formula2');
+      const on = (k, d) => { const v = attr(dv, k); return v == null ? d : /^(1|true)$/.test(v); };
+      const rule = { type: type === 'none' ? 'any' : type, op: attr(dv, 'operator') || 'between', source: f1 ? f1.textContent : '', f2: f2 ? f2.textContent : '',
+        blank: on('allowBlank', false), drop: !on('showDropDown', false),
+        inMsg: { show: on('showInputMessage', false), title: attr(dv, 'promptTitle') || '', text: attr(dv, 'prompt') || '' },
+        err: { show: on('showErrorMessage', false), style: attr(dv, 'errorStyle') || 'stop', title: attr(dv, 'errorTitle') || '', text: attr(dv, 'error') || '' } };
+      if (rule.type === 'any' && !rule.inMsg.text) continue;
+      for (const g of (attr(dv, 'sqref') || '').split(/\s+/).map(E.parseRef).filter(Boolean)) sh.validations.push({ g, ...rule });
     }
     const ps = kid(root, 'pageSetup');
     if (ps) { if (attr(ps, 'orientation') === 'landscape') sh.print.orient = 'landscape'; const pz = +(attr(ps, 'paperSize') || 9); sh.print.size = pz === 1 ? 'Letter' : pz === 8 ? 'A3' : pz === 5 ? 'Legal' : pz === 11 ? 'A5' : 'A4'; if (attr(ps, 'fitToWidth') === '1' && desc1(sp, 'pageSetUpPr') && attr(desc1(sp, 'pageSetUpPr'), 'fitToPage') === '1') sh.print.fit = 'width'; }
@@ -327,6 +374,27 @@
 
     const ctOverrides = [], wbRels = [];
     let chartNo = 0, drawNo = 0, imgNo = 0, comNo = 0;
+    // other workbooks that formulas refer to: numbered [1], [2] … in the file
+    const extList = [];
+    const extNo = (file) => { const k = file.toLowerCase(); let i = extList.findIndex(x => x.key === k); if (i < 0) { const x = book.externalFor(file); extList.push({ key: k, name: file, path: (x && x.path) || file, ext: x, sheets: new Map() }); i = extList.length - 1; } return i + 1; };
+    const extF = (f) => {
+      if (!f.includes('[')) return f;
+      try {
+        return E.tokenize(f).map(t => {
+          if ((t.type === 'ref' || t.type === 'range' || t.type === 'name') && t.sheet) {
+            const m = /^(?:.*[\\/])?\[([^\]]+)\](.+)$/.exec(t.sheet);
+            if (m) {
+              const n = extNo(m[1]); const L = extList[n - 1];
+              if (!L.sheets.has(m[2])) L.sheets.set(m[2], []);
+              const g = t.type !== 'name' && E.parseRef(t.b ? t.a.replace(/\$/g, '') + ':' + t.b.replace(/\$/g, '') : t.a.replace(/\$/g, '')); if (g) L.sheets.get(m[2]).push(g);
+              return E.quoteSheet('[' + n + ']' + m[2]).replace(/^'\[(\d+)\]([A-Za-z_][A-Za-z0-9_.]*)'$/, '[$1]$2') + '!' + t.text.slice(t.text.lastIndexOf('!') + 1);
+            }
+          }
+          return t.text;
+        }).join('');
+      } catch { return f; }
+    };
+    const fileF = (f) => extF(toFileFormula(f));
     const mediaTypes = new Set();
     book.sheets.forEach((sh, si) => {
       const n = si + 1;
@@ -335,17 +403,30 @@
       for (const [k, cell] of sh.cells) { const [r, c] = M.rc(k); if (!rows.has(r)) rows.set(r, []); rows.get(r).push([c, cell]); }
       for (const r of sh.rowH.keys()) if (!rows.has(r)) rows.set(r, []);
       for (const r of sh.hiddenR) if (!rows.has(r)) rows.set(r, []);
+      for (const r of sh.outlineR.keys()) if (!rows.has(r)) rows.set(r, []);
+      // a summary row is "collapsed" when the group next to it is hidden
+      const collapsedR = new Set(), collapsedC = new Set();
+      const ol = M.outlineInfo(sh);
+      if (ol) {
+        for (const run of ol.rows.runs) { let all = true; for (let r = run.a; r <= run.b; r++) if (!sh.hiddenR.has(r)) { all = false; break; } if (all) { const sr = sh.summaryBelow ? run.b + 1 : run.a - 1; if (sr >= 0) { collapsedR.add(sr); if (!rows.has(sr)) rows.set(sr, []); } } }
+        for (const run of ol.cols.runs) { let all = true; for (let c = run.a; c <= run.b; c++) if (!sh.hiddenC.has(c)) { all = false; break; } if (all) { const sc = sh.summaryRight ? run.b + 1 : run.a - 1; if (sc >= 0) collapsedC.add(sc); } }
+      }
+      const dtTop = new Map(); for (const d of sh.dataTables) dtTop.set(M.key(d.g.r1, d.g.c1), d);
       const rowKeys = Array.from(rows.keys()).sort((a, b) => a - b);
       let sd = '';
       for (const r of rowKeys) {
         const cs = rows.get(r).sort((a, b) => a[0] - b[0]);
         const ht = sh.rowH.has(r) ? ` ht="${(sh.rowH.get(r) * 72 / 96).toFixed(2)}" customHeight="1"` : '';
-        sd += `<row r="${r + 1}"${ht}${sh.hiddenR.has(r) ? ' hidden="1"' : ''}>`;
+        const lvl = sh.outlineR.get(r);
+        sd += `<row r="${r + 1}"${ht}${sh.hiddenR.has(r) ? ' hidden="1"' : ''}${lvl ? ` outlineLevel="${lvl}"` : ''}${collapsedR.has(r) ? ' collapsed="1"' : ''}>`;
         for (const [c, cell] of cs) {
           const ref = E.colName(c) + (r + 1); const s = xfFor(cell.s); const sa = s ? ` s="${s}"` : '';
           if (cell.f) {
             const v = book.valueAt(si, r, c);
-            const fx = `<f>${X(toFileFormula(cell.f))}</f>`;
+            const isTable = /^TABLE\(/i.test(cell.f); const dt = isTable && dtTop.get(M.key(r, c));
+            const abs = (x) => (x ? String(x).replace(/\$/g, '') : '');
+            if (dt) { const fm = /^TABLE\(\s*([^,]*?)\s*,\s*([^)]*?)\s*\)$/i.exec(cell.f); if (fm) { dt.rowIn = fm[1] || null; dt.colIn = fm[2] || null; } }
+            const fx = isTable ? (dt ? `<f t="dataTable" ref="${E.rangeName(dt.g)}"${dt.rowIn && dt.colIn ? ' dt2D="1" dtr="1"' : dt.rowIn ? ' dtr="1"' : ' dtr="0"'} r1="${abs(dt.rowIn || dt.colIn)}"${dt.rowIn && dt.colIn ? ` r2="${abs(dt.colIn)}"` : ''}/>` : '') : `<f>${X(fileF(cell.f))}</f>`;
             if (typeof v === 'string') sd += `<c r="${ref}"${sa} t="str">${fx}<v>${X(v)}</v></c>`;
             else if (typeof v === 'boolean') sd += `<c r="${ref}"${sa} t="b">${fx}<v>${v ? 1 : 0}</v></c>`;
             else if (E.isErr(v)) sd += `<c r="${ref}"${sa} t="e">${fx}<v>${X(v.err)}</v></c>`;
@@ -359,8 +440,8 @@
         sd += '</row>';
       }
       // columns
-      const colKeys = Array.from(new Set([...sh.colW.keys(), ...sh.hiddenC])).sort((a, b) => a - b);
-      const cols = colKeys.length ? '<cols>' + colKeys.map(c => `<col min="${c + 1}" max="${c + 1}" width="${widthFromPx(sh.colW.has(c) ? sh.colW.get(c) : sh.defW) + 0.71}" customWidth="1"${sh.hiddenC.has(c) ? ' hidden="1"' : ''}/>`).join('') + '</cols>' : '';
+      const colKeys = Array.from(new Set([...sh.colW.keys(), ...sh.hiddenC, ...sh.outlineC.keys(), ...collapsedC])).sort((a, b) => a - b);
+      const cols = colKeys.length ? '<cols>' + colKeys.map(c => `<col min="${c + 1}" max="${c + 1}" width="${widthFromPx(sh.colW.has(c) ? sh.colW.get(c) : sh.defW) + 0.71}"${sh.colW.has(c) ? ' customWidth="1"' : ''}${sh.hiddenC.has(c) ? ' hidden="1"' : ''}${sh.outlineC.get(c) ? ` outlineLevel="${sh.outlineC.get(c)}"` : ''}${collapsedC.has(c) ? ' collapsed="1"' : ''}/>`).join('') + '</cols>' : '';
       const fr = sh.freeze;
       const pane = fr.r || fr.c ? `<pane${fr.c ? ` xSplit="${fr.c}"` : ''}${fr.r ? ` ySplit="${fr.r}"` : ''} topLeftCell="${E.colName(fr.c)}${fr.r + 1}" activePane="${fr.r && fr.c ? 'bottomRight' : fr.r ? 'bottomLeft' : 'topRight'}" state="frozen"/>` : '';
       const selRef = E.colName(sh.sel.c) + (sh.sel.r + 1);
@@ -375,12 +456,18 @@
         else if (cf.type === 'dup' || cf.type === 'unique') rule = `<cfRule type="${cf.type === 'dup' ? 'duplicateValues' : 'uniqueValues'}" dxfId="${dxfFor(cf.style)}" priority="${prio++}"/>`;
         else if (cf.type === 'top') rule = `<cfRule type="top10" dxfId="${dxfFor(cf.style)}" priority="${prio++}" rank="${cf.rank}"${cf.bottom ? ' bottom="1"' : ''}${cf.percent ? ' percent="1"' : ''}/>`;
         else if (cf.type === 'avg') rule = `<cfRule type="aboveAverage" dxfId="${dxfFor(cf.style)}" priority="${prio++}"${cf.below ? ' aboveAverage="0"' : ''}/>`;
-        else if (cf.type === 'expr') rule = `<cfRule type="expression" dxfId="${dxfFor(cf.style)}" priority="${prio++}"><formula>${X(toFileFormula(cf.f))}</formula></cfRule>`;
+        else if (cf.type === 'expr') rule = `<cfRule type="expression" dxfId="${dxfFor(cf.style)}" priority="${prio++}"><formula>${X(fileF(cf.f))}</formula></cfRule>`;
         else if (cf.type === 'bar') rule = `<cfRule type="dataBar" priority="${prio++}"><dataBar><cfvo type="min"/><cfvo type="max"/><color rgb="${hex(cf.color)}"/></dataBar></cfRule>`;
         else if (cf.type === 'scale') rule = `<cfRule type="colorScale" priority="${prio++}"><colorScale>${cf.colors.length === 3 ? '<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/>' : '<cfvo type="min"/><cfvo type="max"/>'}${cf.colors.map(c => `<color rgb="${hex(c)}"/>`).join('')}</colorScale></cfRule>`;
         return rule ? `<conditionalFormatting sqref="${sq}">${rule}</conditionalFormatting>` : '';
       }).join('');
-      const dv = sh.validations.length ? `<dataValidations count="${sh.validations.length}">${sh.validations.map(v => `<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="${E.rangeName(v.g)}"><formula1>${X(v.source)}</formula1></dataValidation>`).join('')}</dataValidations>` : '';
+      const dvAttr = (v) => {
+        const type = v.type || 'list', inM = v.inMsg || {}, er = v.err || { show: true };
+        const ops = type !== 'list' && type !== 'custom' && type !== 'any' && v.op && v.op !== 'between' ? ` operator="${v.op}"` : '';
+        return `<dataValidation${type === 'any' ? '' : ` type="${type}"`}${ops}${v.blank !== false ? ' allowBlank="1"' : ''}${type === 'list' && v.drop === false ? ' showDropDown="1"' : ''}${inM.show !== false ? ' showInputMessage="1"' : ''}${er.show !== false ? ' showErrorMessage="1"' : ''}${er.style && er.style !== 'stop' ? ` errorStyle="${er.style}"` : ''}${er.title ? ` errorTitle="${X(er.title)}"` : ''}${er.text ? ` error="${X(er.text)}"` : ''}${inM.title ? ` promptTitle="${X(inM.title)}"` : ''}${inM.text ? ` prompt="${X(inM.text)}"` : ''} sqref="${E.rangeName(v.g)}">${type !== 'any' && v.source ? `<formula1>${X(fileF(String(v.source).replace(/^=/, '')))}</formula1>` : ''}${/between/i.test(v.op || 'between') && v.f2 && !['list', 'custom', 'any'].includes(type) ? `<formula2>${X(fileF(String(v.f2).replace(/^=/, '')))}</formula2>` : ''}</dataValidation>`;
+      };
+      const dv = sh.validations.length ? `<dataValidations count="${sh.validations.length}">${sh.validations.map(dvAttr).join('')}</dataValidations>` : '';
+      const scen = sh.scenarios.length ? `<scenarios>${sh.scenarios.map(sc => `<scenario name="${X(sc.name)}" count="${sc.cells.length}"${sc.user ? ` user="${X(sc.user)}"` : ''}${sc.comment ? ` comment="${X(sc.comment)}"` : ''}>${sc.cells.map(ic => `<inputCells r="${X(String(ic.ref).replace(/\$/g, ''))}" val="${X(String(ic.val ?? ''))}"/>`).join('')}</scenario>`).join('')}</scenarios>` : '';
       const P = sh.print;
       const marg = { normal: [0.7, 0.75, 0.3], wide: [1, 1, 0.5], narrow: [0.25, 0.75, 0.3] }[P.margins] || [0.7, 0.75, 0.3];
       const printOpts = P.gridlines || P.headings || P.center ? `<printOptions${P.center ? ' horizontalCentered="1"' : ''}${P.headings ? ' headings="1"' : ''}${P.gridlines ? ' gridLines="1"' : ''}/>` : '';
@@ -429,8 +516,10 @@
         legacy = `<legacyDrawing r:id="rId${sheetRels.length}"/>`;
       }
       const dim = ext.r2 >= 0 ? `<dimension ref="A1:${E.colName(Math.max(0, ext.c2))}${ext.r2 + 1}"/>` : '<dimension ref="A1"/>';
-      const sheetPr = sh.tabColor || P.fit !== 'none' ? `<sheetPr>${sh.tabColor ? `<tabColor rgb="${hex(sh.tabColor)}"/>` : ''}${P.fit !== 'none' ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>` : '';
-      const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${sheetPr}${dim}${views}<sheetFormatPr defaultRowHeight="${(sh.defH * 72 / 96).toFixed(2)}"${sh.defW !== 64 ? ` defaultColWidth="${widthFromPx(sh.defW) + 0.71}"` : ''}/>${cols}<sheetData>${sd}</sheetData>${af}${merges}${cfXML}${dv}${printOpts}<pageMargins left="${marg[0]}" right="${marg[0]}" top="${marg[1]}" bottom="${marg[1]}" header="${marg[2]}" footer="${marg[2]}"/>${pageSetup}${drawing}${legacy}</worksheet>`;
+      const outPr = !sh.summaryBelow || !sh.summaryRight ? `<outlinePr${sh.summaryBelow ? '' : ' summaryBelow="0"'}${sh.summaryRight ? '' : ' summaryRight="0"'}/>` : '';
+      const sheetPr = sh.tabColor || P.fit !== 'none' || outPr ? `<sheetPr>${sh.tabColor ? `<tabColor rgb="${hex(sh.tabColor)}"/>` : ''}${outPr}${P.fit !== 'none' ? '<pageSetUpPr fitToPage="1"/>' : ''}</sheetPr>` : '';
+      const lvR = ol ? ol.rows.max : 0, lvC = ol ? ol.cols.max : 0;
+      const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${sheetPr}${dim}${views}<sheetFormatPr defaultRowHeight="${(sh.defH * 72 / 96).toFixed(2)}"${sh.defW !== 64 ? ` defaultColWidth="${widthFromPx(sh.defW) + 0.71}"` : ''}${lvR ? ` outlineLevelRow="${lvR}"` : ''}${lvC ? ` outlineLevelCol="${lvC}"` : ''}/>${cols}<sheetData>${sd}</sheetData>${scen}${af}${merges}${cfXML}${dv}${printOpts}<pageMargins left="${marg[0]}" right="${marg[0]}" top="${marg[1]}" bottom="${marg[1]}" header="${marg[2]}" footer="${marg[2]}"/>${pageSetup}${drawing}${legacy}</worksheet>`;
       zip.file(`xl/worksheets/sheet${n}.xml`, xml);
       if (sheetRels.length) zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheetRels.join('')}</Relationships>`);
       ctOverrides.push(`<Override PartName="/xl/worksheets/sheet${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
@@ -442,8 +531,29 @@
     wbRels.push(`<Relationship Id="rId${N + 3}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="theme/theme1.xml"/>`);
     const names = [];
     book.sheets.forEach((sh, i) => { if (sh.filter) names.push(`<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">${X(E.quoteSheet(sh.name))}!${X(absRange(sh.filter.g))}</definedName>`); if (sh.print.area) names.push(`<definedName name="_xlnm.Print_Area" localSheetId="${i}">${X(E.quoteSheet(sh.name))}!${X(absRange(sh.print.area))}</definedName>`); });
-    for (const nm of book.names) names.push(`<definedName name="${X(nm.name)}"${nm.local != null ? ` localSheetId="${nm.local}"` : ''}>${X(toFileFormula(nm.ref.replace(/^=/, '')))}</definedName>`);
-    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><fileVersion appName="xl" lastEdited="5" lowestEdited="5" rupBuild="9303"/><workbookPr defaultThemeVersion="124226"/><bookViews><workbookView xWindow="240" yWindow="15" windowWidth="16095" windowHeight="9660" activeTab="${book.active}"/></bookViews><sheets>${book.sheets.map((sh, i) => `<sheet name="${X(sh.name)}" sheetId="${i + 1}"${sh.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets>${names.length ? `<definedNames>${names.join('')}</definedNames>` : ''}<calcPr calcId="145621" fullCalcOnLoad="1"/></workbook>`);
+    for (const nm of book.names) names.push(`<definedName name="${X(nm.name)}"${nm.local != null ? ` localSheetId="${nm.local}"` : ''}>${X(fileF(nm.ref.replace(/^=/, '')))}</definedName>`);
+    // external link parts, each with the values last read from that workbook
+    const extRefs = [];
+    extList.forEach((L, i) => {
+      const n = i + 1; const rid = `rId${N + 4 + i}`;
+      const names2 = Array.from(L.sheets.keys());
+      const eb = L.ext && L.ext.book;
+      const data = names2.map((nm, k) => {
+        const esi = eb ? eb.sheets.findIndex(x => x.name.toLowerCase() === nm.toLowerCase()) : -1;
+        if (esi < 0) return `<sheetData sheetId="${k}"/>`;
+        const cells = new Map(); let budget = 20000;
+        for (const g of L.sheets.get(nm)) { const u = eb.sheets[esi].used(); for (let r = g.r1; r <= Math.min(g.r2, u.r2) && budget > 0; r++) for (let c = g.c1; c <= Math.min(g.c2, u.c2) && budget > 0; c++) { budget--; const v = eb.value(esi, r, c); if (v != null && v !== '') cells.set(M.key(r, c), v); } }
+        const byRow = new Map(); for (const [k2, v] of cells) { const [r, c] = M.rc(k2); if (!byRow.has(r)) byRow.set(r, []); byRow.get(r).push([c, v]); }
+        return `<sheetData sheetId="${k}">${Array.from(byRow.keys()).sort((a, b) => a - b).map(r => `<row r="${r + 1}">${byRow.get(r).sort((a, b) => a[0] - b[0]).map(([c, v]) => `<cell r="${E.colName(c)}${r + 1}"${typeof v === 'string' ? ' t="str"' : typeof v === 'boolean' ? ' t="b"' : E.isErr(v) ? ' t="e"' : ''}><v>${X(typeof v === 'boolean' ? (v ? 1 : 0) : E.isErr(v) ? v.err : v)}</v></cell>`).join('')}</row>`).join('')}</sheetData>`;
+      }).join('');
+      zip.file(`xl/externalLinks/externalLink${n}.xml`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<externalLink xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><externalBook r:id="rId1"><sheetNames>${names2.map(x => `<sheetName val="${X(x)}"/>`).join('')}</sheetNames><sheetDataSet>${data}</sheetDataSet></externalBook></externalLink>`);
+      const target = /^[A-Za-z]:[\\/]/.test(L.path) ? 'file:///' + L.path : L.path;
+      zip.file(`xl/externalLinks/_rels/externalLink${n}.xml.rels`, `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLinkPath" Target="${X(target)}" TargetMode="External"/></Relationships>`);
+      ctOverrides.push(`<Override PartName="/xl/externalLinks/externalLink${n}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.externalLink+xml"/>`);
+      wbRels.push(`<Relationship Id="${rid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/externalLink" Target="externalLinks/externalLink${n}.xml"/>`);
+      extRefs.push(`<externalReference r:id="${rid}"/>`);
+    });
+    zip.file('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><fileVersion appName="xl" lastEdited="5" lowestEdited="5" rupBuild="9303"/><workbookPr defaultThemeVersion="124226"/><bookViews><workbookView xWindow="240" yWindow="15" windowWidth="16095" windowHeight="9660" activeTab="${book.active}"/></bookViews><sheets>${book.sheets.map((sh, i) => `<sheet name="${X(sh.name)}" sheetId="${i + 1}"${sh.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets>${extRefs.length ? `<externalReferences>${extRefs.join('')}</externalReferences>` : ''}${names.length ? `<definedNames>${names.join('')}</definedNames>` : ''}<calcPr calcId="145621" fullCalcOnLoad="1"/></workbook>`);
     zip.file('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${wbRels.join('')}</Relationships>`);
     zip.file('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${numFmts.length ? `<numFmts count="${numFmts.length}">${numFmts.join('')}</numFmts>` : ''}<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs><tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/></styleSheet>`);
     zip.file('xl/sharedStrings.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${sstCount}" uniqueCount="${sst.length}">${sst.map(s => `<si><t${/^\s|\s$|\n/.test(s) ? ' xml:space="preserve"' : ''}>${X(s)}</t></si>`).join('')}</sst>`);
@@ -451,9 +561,11 @@
     const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     zip.file('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:dcmitype="http://purl.org/dc/dcmitype/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(book.props.title || '')}</dc:title><dc:creator>${X(book.props.author || FW.settings.userName || '')}</dc:creator><cp:lastModifiedBy>${X(FW.settings.userName || '')}</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`);
     zip.file('docProps/app.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><Application>Noon Sheets</Application><DocSecurity>0</DocSecurity><ScaleCrop>false</ScaleCrop><HeadingPairs><vt:vector size="2" baseType="variant"><vt:variant><vt:lpstr>Worksheets</vt:lpstr></vt:variant><vt:variant><vt:i4>${N}</vt:i4></vt:variant></vt:vector></HeadingPairs><TitlesOfParts><vt:vector size="${N}" baseType="lpstr">${book.sheets.map(s => `<vt:lpstr>${X(s.name)}</vt:lpstr>`).join('')}</vt:vector></TitlesOfParts><AppVersion>14.0300</AppVersion></Properties>`);
-    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    const conns = (book.connections || []).length ? JSON.stringify(book.connections) : '';
+    if (conns) zip.file('docProps/custom.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/custom-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes"><property fmtid="{D5CDD505-2E9C-101B-9397-08002B2CF9AE}" pid="2" name="NoonConnections"><vt:lpwstr>${X(conns)}</vt:lpwstr></property></Properties>`);
+    zip.file('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${conns ? '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties" Target="docProps/custom.xml"/>' : ''}<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
     const defaults = Array.from(mediaTypes).map(e => `<Default Extension="${e}" ContentType="image/${e === 'svg' ? 'svg+xml' : e}"/>`).join('');
-    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>${defaults}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${ctOverrides.join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
+    zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="vml" ContentType="application/vnd.openxmlformats-officedocument.vmlDrawing"/>${defaults}<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/xl/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>${ctOverrides.join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${conns ? '<Override PartName="/docProps/custom.xml" ContentType="application/vnd.openxmlformats-officedocument.custom-properties+xml"/>' : ''}</Types>`);
     return await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   };
   const absRange = (g) => `$${E.colName(g.c1)}$${g.r1 + 1}:$${E.colName(g.c2)}$${g.r2 + 1}`;

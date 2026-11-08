@@ -299,22 +299,6 @@
   }
 
   // ================================================================ data tools
-  async function dataValidation() {
-    const g = A.sel(); const cur = A.validationAt(sh().sel.r, sh().sel.c);
-    const r = await FW.dialog({ title: t('Data Validation'), width: 420, buttons: [{ label: t('Clear All'), value: 'clear', left: true }, { label: t('OK'), value: 'ok', default: true }, { label: t('Cancel'), value: 'cancel', cancel: true }],
-      body: `<div class="fld-row"><label>${esc(t('Allow:'))}</label><select id="dv-type"><option value="any">${esc(t('Any value'))}</option><option value="list"${cur ? ' selected' : ''}>${esc(t('List'))}</option></select></div><div class="fld-row"><label>${esc(t('Source:'))}</label><input id="dv-src" style="flex:1" dir="auto" value="${esc(cur ? cur.source : '')}" placeholder="${esc(t('e.g. Yes,No or =$A$1:$A$5'))}"></div>` });
-    if (r.value === 'cancel') return;
-    const type = r.el.querySelector('#dv-type').value, src = r.el.querySelector('#dv-src').value.trim();
-    A.change('Data Validation', () => { const s = sh(); s.validations = s.validations.filter(v => v.g.r2 < g.r1 || v.g.r1 > g.r2 || v.g.c2 < g.c1 || v.g.c1 > g.c2); if (r.value === 'ok' && type === 'list' && src) s.validations.push({ g, type: 'list', source: /^=/.test(src) ? src.slice(1) : '"' + src.replace(/[،؛;]/g, ',') + '"' }); });
-  }
-  async function textToColumns() {
-    const g = A.sel(); const s = sh();
-    const r = await FW.dialog({ title: t('Convert Text to Columns'), width: 360, body: `<label>${esc(t('Delimiters:'))}</label><div>${[['tab', 'Tab'], ['comma', 'Comma'], ['semi', 'Semicolon'], ['space', 'Space']].map(([k, l]) => `<label class="chk" style="display:block"><input type="checkbox" data-d="${k}"${k === 'comma' ? ' checked' : ''}> ${esc(t(l))}</label>`).join('')}<div class="fld-row"><label class="chk"><input type="checkbox" data-d="other"> ${esc(t('Other:'))}</label><input id="tc-other" maxlength="1" style="width:40px"></div></div>` });
-    if (r.value !== 'ok') return;
-    const ds = Array.from(r.el.querySelectorAll('[data-d]:checked')).map(x => ({ tab: '\t', comma: ',|،', semi: ';|؛', space: ' ', other: r.el.querySelector('#tc-other').value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') }[x.dataset.d])).filter(Boolean);
-    if (!ds.length) return; const re = new RegExp(ds.join('|'));
-    A.change('Text to Columns', () => { for (let rr = g.r1; rr <= Math.min(g.r2, s.used().r2); rr++) { const cell = s.get(rr, g.c1); if (!cell || typeof cell.v !== 'string') continue; cell.v.split(re).forEach((part, j) => book().input(s, rr, g.c1 + j, part.trim())); } });
-  }
   async function removeDuplicates() {
     const g = A.dataRange(); const s = sh(); const head = A.guessHeader(g);
     const r = await FW.dialog({ title: t('Remove Duplicates'), width: 360, body: `<label class="chk"><input type="checkbox" id="rd-head"${head ? ' checked' : ''}> ${esc(t('My data has headers'))}</label><p>${esc(t('Columns:'))}</p><div class="list-box" style="height:140px">${range(g.c1, g.c2).map(c => `<label class="chk" style="display:block;padding:2px 6px"><input type="checkbox" data-c="${c}" checked> ${esc(head ? String(book().value(si(), g.r1, c) ?? '') : t('Column') + ' ' + E.colName(c))}</label>`).join('')}</div>` });
@@ -544,8 +528,8 @@
     showFormulas: () => { G.showFormulas = !G.showFormulas; G.draw(); A.updateRibbon(); },
     calcNow: () => { book().recalc(); G.draw(); A.renderObjects(); },
     sortAsc: () => A.sortQuick(true), sortDesc: () => A.sortQuick(false), sortDialog: () => A.sortDialog(), filter: () => A.toggleFilter(),
-    clearFilter: () => { const f = sh().filter; if (f) A.change('Clear Filter', () => { f.crit = {}; A.reapplyFilter(); }); },
-    textToColumns, removeDuplicates, dataValidation,
+    removeDuplicates,
+    ...window.SheetsData.cmds,
     zoomDialog, zoom100: () => G.setZoom(1), zoomSel: zoomToSelection, zoomIn: () => G.setZoom(sh().zoom + 0.1), zoomOut: () => G.setZoom(sh().zoom - 0.1),
     addSheet: () => A.addSheet(), sheetFirst: () => A.switchSheet(book().sheets.findIndex(s => !s.hidden)), sheetLast: () => A.switchSheet(book().sheets.length - 1 - book().sheets.slice().reverse().findIndex(s => !s.hidden)),
     sheetPrev: () => { let i = book().active - 1; while (i >= 0 && book().sheets[i].hidden) i--; if (i >= 0) A.switchSheet(i); }, sheetNext: () => { let i = book().active + 1; while (i < book().sheets.length && book().sheets[i].hidden) i++; if (i < book().sheets.length) A.switchSheet(i); },
@@ -590,7 +574,7 @@
     autoSumMenu: () => [['SUM', 'Sum'], ['AVERAGE', 'Average'], ['COUNT', 'Count Numbers'], ['MAX', 'Max'], ['MIN', 'Min']].map(([f, l]) => ({ label: t(l), action: () => A.autoSum(f) })).concat([{ sep: true }, { label: t('More Functions...'), action: () => insertFunction() }]),
     fillMenuEdit: () => [{ label: t('Down'), action: () => A.fillDir('down'), key: 'Ctrl+D' }, { label: t('Right'), action: () => A.fillDir('right'), key: 'Ctrl+R' }, { label: t('Up'), action: () => A.fillDir('up') }, { label: t('Left'), action: () => A.fillDir('left') }, { sep: true }, { label: t('Series...'), action: seriesDialog }],
     clearMenu: () => [{ label: t('Clear All'), action: () => A.change('Clear', () => book().clear(sh(), A.sel(), 'all')) }, { label: t('Clear Formats'), action: () => A.change('Clear Formats', () => book().clear(sh(), A.sel(), 'formats')) }, { label: t('Clear Contents'), key: 'Delete', action: () => A.change('Clear', () => book().clear(sh(), A.sel(), 'contents')) }, { label: t('Clear Comments'), action: () => A.change('Clear Comments', () => { const g = A.sel(); for (const k of Array.from(sh().comments.keys())) { const [r, c] = M.rc(k); if (r >= g.r1 && r <= g.r2 && c >= g.c1 && c <= g.c2) sh().comments.delete(k); } }) }],
-    sortFilterMenu: () => [{ label: t('Sort A to Z'), icon: 'sortAsc', action: () => A.sortQuick(true) }, { label: t('Sort Z to A'), icon: 'sortDesc', action: () => A.sortQuick(false) }, { label: t('Custom Sort...'), icon: 'sortDialog', action: () => A.sortDialog() }, { sep: true }, { label: t('Filter'), icon: 'filter', checked: !!sh().filter, action: () => A.toggleFilter() }, { label: t('Clear'), icon: 'filterClear', action: cmds.clearFilter, disabled: !sh().filter }, { label: t('Reapply'), action: () => A.reapplyFilter(), disabled: !sh().filter }],
+    sortFilterMenu: () => [{ label: t('Sort A to Z'), icon: 'sortAsc', action: () => A.sortQuick(true) }, { label: t('Sort Z to A'), icon: 'sortDesc', action: () => A.sortQuick(false) }, { label: t('Custom Sort...'), icon: 'sortDialog', action: () => A.sortDialog() }, { sep: true }, { label: t('Filter'), icon: 'filter', checked: !!sh().filter, action: () => A.toggleFilter() }, { label: t('Clear'), icon: 'filterClear', action: cmds.clearFilter, disabled: !sh().filter && !sh().advFilter }, { label: t('Reapply'), icon: 'dtReapply', action: cmds.reapplyFilter, disabled: !sh().filter && !sh().advFilter }],
     findMenu: () => [{ label: t('Find...'), icon: 'find', key: 'Ctrl+F', action: () => findReplace(false) }, { label: t('Replace...'), icon: 'replace', key: 'Ctrl+H', action: () => findReplace(true) }, { label: t('Go To...'), key: 'Ctrl+G', action: goToDialog }, { sep: true }, { label: t('Comments'), action: () => { const ks = Array.from(sh().comments.keys()); if (ks.length) { const [r, c] = M.rc(ks[0]); G.select(r, c); } } }],
     marginsMenu: () => [['normal', 'Normal'], ['wide', 'Wide'], ['narrow', 'Narrow']].map(([k, l]) => ({ label: t(l), checked: sh().print.margins === k, action: () => A.change('Margins', () => { sh().print.margins = k; }) })),
     orientMenu: () => [['portrait', 'Portrait'], ['landscape', 'Landscape']].map(([k, l]) => ({ label: t(l), icon: 'orientation', checked: sh().print.orient === k, action: () => A.change('Orientation', () => { sh().print.orient = k; }) })),
@@ -602,6 +586,7 @@
     calcMenu: () => [{ label: t('Automatic'), checked: book().calcMode === 'auto', action: () => { book().calcMode = 'auto'; book().recalc(); G.draw(); } }, { label: t('Manual'), checked: book().calcMode === 'manual', action: () => { book().calcMode = 'manual'; } }],
     freezeMenu: () => [{ label: t('Freeze Panes'), icon: 'freeze', action: () => { const { r, c } = A.active(); A.change('Freeze Panes', () => { sh().freeze = { r, c }; }); } }, { label: t('Freeze Top Row'), action: () => A.change('Freeze Panes', () => { sh().freeze = { r: 1, c: 0 }; }) }, { label: t('Freeze First Column'), action: () => A.change('Freeze Panes', () => { sh().freeze = { r: 0, c: 1 }; }) }, { label: t('Unfreeze Panes'), disabled: !sh().freeze.r && !sh().freeze.c, action: () => A.change('Unfreeze Panes', () => { sh().freeze = { r: 0, c: 0 }; }) }],
     chartTypeMenu: () => Charts.TYPES.map(([k, l]) => ({ label: t(l), icon: { column: 'chColumn', bar: 'chBar', line: 'chLine', area: 'chArea', pie: 'chPie', doughnut: 'chDoughnut', scatter: 'chScatter' }[k], checked: A.chartOf() && A.chartOf().type === k, action: () => A.chartEdit('Change Chart Type', (c) => { c.type = k; }) })),
+    ...window.SheetsData.menus,
     legendMenu: () => [['none', 'None'], ['right', 'Show Legend at Right'], ['top', 'Show Legend at Top'], ['left', 'Show Legend at Left'], ['bottom', 'Show Legend at Bottom']].map(([k, l]) => ({ label: t(l), checked: A.chartOf() && (A.chartOf().legend || 'right') === k, action: () => A.chartEdit('Legend', (c) => { c.legend = k; }) })),
   };
   async function seriesDialog() {
@@ -621,6 +606,7 @@
   document.getElementById('grid-scroll').addEventListener('contextmenu', (e) => {
     e.preventDefault();
     const h = G.hit(e.clientX, e.clientY);
+    if (h.area === 'outline') return;
     const at = { x: e.clientX, y: e.clientY };
     if (h.area === 'colhead') { FW.openMenu(null, [{ label: t('Cut'), icon: 'cut', action: cmds.cut }, { label: t('Copy'), icon: 'copy', action: cmds.copy }, { label: t('Paste'), icon: 'paste', action: cmds.paste }, { sep: true }, { label: t('Insert'), icon: 'insertCol', action: A.insertCols }, { label: t('Delete'), icon: 'deleteCells', action: A.deleteCols }, { label: t('Clear Contents'), action: () => A.change('Clear', () => book().clear(sh(), A.sel(), 'contents')) }, { sep: true }, { label: t('Format Cells...'), icon: 'formatCells', action: () => A.formatCells('number') }, { label: t('Column Width...'), action: () => sizeDialog(true) }, { label: t('Hide'), action: () => hideUnhide('cols', true) }, { label: t('Unhide'), action: () => hideUnhide('cols', false) }], { at }); return; }
     if (h.area === 'rowhead') { FW.openMenu(null, [{ label: t('Cut'), icon: 'cut', action: cmds.cut }, { label: t('Copy'), icon: 'copy', action: cmds.copy }, { label: t('Paste'), icon: 'paste', action: cmds.paste }, { sep: true }, { label: t('Insert'), icon: 'insertRow', action: A.insertRows }, { label: t('Delete'), icon: 'deleteCells', action: A.deleteRows }, { label: t('Clear Contents'), action: () => A.change('Clear', () => book().clear(sh(), A.sel(), 'contents')) }, { sep: true }, { label: t('Format Cells...'), icon: 'formatCells', action: () => A.formatCells('number') }, { label: t('Row Height...'), action: () => sizeDialog(false) }, { label: t('Hide'), action: () => hideUnhide('rows', true) }, { label: t('Unhide'), action: () => hideUnhide('rows', false) }], { at }); return; }

@@ -32,6 +32,9 @@
       this.merges = []; this.rtl = false; this.freeze = { r: 0, c: 0 };
       this.grid = true; this.headings = true; this.tabColor = null; this.hidden = false;
       this.filter = null; this.cond = []; this.charts = []; this.images = []; this.comments = new Map(); this.validations = [];
+      // Data tab: outline levels (row/column → 1..7), summary position, advanced filter, data tables, scenarios
+      this.outlineR = new Map(); this.outlineC = new Map(); this.summaryBelow = true; this.summaryRight = true;
+      this.advFilter = null; this.dataTables = []; this.scenarios = [];
       this.print = { orient: 'portrait', size: 'A4', margins: 'normal', fit: 'none', area: null, gridlines: false, headings: false, center: false };
       this.defW = 64; this.defH = 20;
       this.sel = { r: 0, c: 0, r1: 0, c1: 0, r2: 0, c2: 0 }; this.scroll = { x: 0, y: 0 }; this.zoom = 1;
@@ -62,9 +65,23 @@
       return (this._mIdx = idx);
     }
     mergeAt(r, c) { return this.mergeIndex().get(key(r, c)) || null; }
-    invalidate() { this._used = null; this._mIdx = null; }
+    invalidate() { this._used = null; this._mIdx = null; this._outl = null; }
   }
   Model.Sheet = Sheet;
+  /** outline groups of a sheet: { rows: { max, runs: [{ L, a, b }] }, cols: … } (cached until the sheet changes) */
+  Model.outlineInfo = function outlineInfo(s) {
+    if (s._outl) return s._outl;
+    const mk = (map) => {
+      let max = 0; for (const v of map.values()) if (v > max) max = v;
+      const runs = [];
+      if (max) {
+        const keys = Array.from(map.keys()).sort((a, b) => a - b);
+        for (let L = 1; L <= max; L++) { let a = -1, prev = -2; for (const k of keys) { if (map.get(k) < L) continue; if (k !== prev + 1) { if (a >= 0) runs.push({ L, a, b: prev }); a = k; } prev = k; } if (a >= 0) runs.push({ L, a, b: prev }); }
+      }
+      return { max, runs };
+    };
+    return (s._outl = { rows: mk(s.outlineR || new Map()), cols: mk(s.outlineC || new Map()) });
+  };
 
   // ================================================================ book
   class Book {
@@ -72,11 +89,28 @@
       this.sheets = []; this.active = 0; this.names = []; this.props = { title: '', author: '' };
       this.undoStack = []; this.redoStack = []; this.listeners = new Set(); this.calcMode = 'auto';
       this.cache = new Map(); this.calcing = new Set(); this.circular = false; this.dirtyCalc = true;
+      // external data connections and other workbooks referred to by formulas ([Book2.xlsx]Sheet1!A1)
+      this.connections = []; this.externals = []; this.extSheets = [];
     }
     static blank(n = 1) { const b = new Book(); for (let i = 1; i <= n; i++) b.sheets.push(new Sheet((FW.lang && FW.lang() === 'ar' ? 'ورقة' : 'Sheet') + i)); return b; }
     get sheet() { return this.sheets[this.active]; }
-    sheetIndex(name) { const n = String(name).toLowerCase(); return this.sheets.findIndex(s => s.name.toLowerCase() === n); }
-    usedBounds(si) { return this.sheets[si].used(); }
+    sheetIndex(name) {
+      const n = String(name).toLowerCase();
+      const i = this.sheets.findIndex(s => s.name.toLowerCase() === n);
+      if (i >= 0 || !n.includes('[')) return i;
+      return this.extIndex(name);
+    }
+    /** a sheet of another workbook: "C:\dir\[Book2.xlsx]Sheet1" → an index past the book's own sheets */
+    extIndex(name) {
+      const m = /^(.*)\[([^\]]+)\](.+)$/.exec(String(name)); if (!m) return -1;
+      const x = this.externalFor(m[2]); if (!x || !x.book) return -1;
+      const si = x.book.sheets.findIndex(s => s.name.toLowerCase() === m[3].toLowerCase()); if (si < 0) return -1;
+      let k = this.extSheets.findIndex(e => e.book === x.book && e.si === si);
+      if (k < 0) { this.extSheets.push({ book: x.book, si }); k = this.extSheets.length - 1; }
+      return Book.EXT + k;
+    }
+    externalFor(file) { const f = String(file).toLowerCase(); return this.externals.find(x => x.name.toLowerCase() === f) || null; }
+    usedBounds(si) { if (si >= Book.EXT) { const e = this.extSheets[si - Book.EXT]; return e ? e.book.usedBounds(e.si) : { r1: 0, c1: 0, r2: -1, c2: -1, empty: true }; } return this.sheets[si].used(); }
     formulaAt(si, r, c) { const cell = this.sheets[si] && this.sheets[si].get(r, c); return cell && cell.f ? cell.f : null; }
     resolveName(name, si) {
       const n = String(name).toLowerCase();
@@ -87,6 +121,7 @@
     }
     // ---- values
     valueAt(si, r, c) {
+      if (si >= Book.EXT) { const e = this.extSheets[si - Book.EXT]; return e ? e.book.value(e.si, r, c) : E.ERR['#REF!']; }
       const sh = this.sheets[si]; if (!sh) return E.ERR['#REF!'];
       const cell = sh.get(r, c); if (!cell) return null;
       if (!cell.f) return cell.v == null ? null : cell.v;
@@ -118,25 +153,52 @@
       this.dirtyCalc = false;
       this._cfCache = new Map();
     }
+    /** a cell of a What-If data table: the formula at the table's edge, worked out with the input cell(s) set to this row's and column's values */
+    tableValue(si, r, c) {
+      const sh = this.sheets[si]; const dt = sh && sh.dataTables.find(d => r >= d.g.r1 && r <= d.g.r2 && c >= d.g.c1 && c <= d.g.c2);
+      if (!dt) return E.ERR['#N/A'];
+      const g = dt.g; const inputs = []; let fr, fc;
+      const cellOf = (ref) => { const x = ref && E.parseRef(String(ref).replace(/\$/g, '')); return x ? { r: x.r1, c: x.c1 } : null; };
+      // the input cells are the TABLE(row input, column input) arguments, which move with inserted rows and columns
+      const own = sh.get(r, c); const fm = own && own.f && /^TABLE\(\s*([^,]*?)\s*,\s*([^)]*?)\s*\)$/i.exec(own.f);
+      const rowIn = cellOf(fm ? fm[1] : dt.rowIn), colIn = cellOf(fm ? fm[2] : dt.colIn);
+      if (rowIn && colIn) { fr = g.r1 - 1; fc = g.c1 - 1; inputs.push([rowIn, this.valueAt(si, g.r1 - 1, c)], [colIn, this.valueAt(si, r, g.c1 - 1)]); }
+      else if (colIn) { fr = g.r1 - 1; fc = c; inputs.push([colIn, this.valueAt(si, r, g.c1 - 1)]); }
+      else if (rowIn) { fr = r; fc = g.c1 - 1; inputs.push([rowIn, this.valueAt(si, g.r1 - 1, c)]); }
+      else return E.ERR['#REF!'];
+      if (fr < 0 || fc < 0) return E.ERR['#REF!'];
+      const saved = inputs.map(([p]) => [key(p.r, p.c), sh.cells.get(key(p.r, p.c))]);
+      const cache = this.cache, calcing = this.calcing;
+      let v;
+      try {
+        for (const [p, val] of inputs) { const old = sh.cells.get(key(p.r, p.c)); sh.cells.set(key(p.r, p.c), { s: old && old.s, v: val == null ? null : val }); }
+        this.cache = new Map(); this.calcing = new Set();
+        v = this.valueAt(si, fr, fc);
+      } finally {
+        for (const [k, old] of saved) { if (old) sh.cells.set(k, old); else sh.cells.delete(k); }
+        this.cache = cache; this.calcing = calcing;
+      }
+      return v;
+    }
     value(si, r, c) { if (this.dirtyCalc && this.calcMode === 'auto') this.recalc(); return this.valueAt(si, r, c); }
     emit(what) { for (const f of this.listeners) f(what); }
 
     // ---- undo
     snapSheet(sh) {
-      return { sheet: sh, cells: new Map(sh.cells), colW: new Map(sh.colW), rowH: new Map(sh.rowH), hiddenR: new Set(sh.hiddenR), hiddenC: new Set(sh.hiddenC), merges: sh.merges.slice(), freeze: { ...sh.freeze }, rtl: sh.rtl, name: sh.name, tabColor: sh.tabColor, hidden: sh.hidden, filter: sh.filter ? JSON.parse(JSON.stringify(sh.filter)) : null, cond: JSON.parse(JSON.stringify(sh.cond)), charts: JSON.parse(JSON.stringify(sh.charts)), images: sh.images.map(x => ({ ...x })), comments: new Map(sh.comments), validations: JSON.parse(JSON.stringify(sh.validations)), print: JSON.parse(JSON.stringify(sh.print)), grid: sh.grid, headings: sh.headings, sel: { ...sh.sel } };
+      return { sheet: sh, cells: new Map(sh.cells), colW: new Map(sh.colW), rowH: new Map(sh.rowH), hiddenR: new Set(sh.hiddenR), hiddenC: new Set(sh.hiddenC), merges: sh.merges.slice(), freeze: { ...sh.freeze }, rtl: sh.rtl, name: sh.name, tabColor: sh.tabColor, hidden: sh.hidden, filter: sh.filter ? JSON.parse(JSON.stringify(sh.filter)) : null, cond: JSON.parse(JSON.stringify(sh.cond)), charts: JSON.parse(JSON.stringify(sh.charts)), images: sh.images.map(x => ({ ...x })), comments: new Map(sh.comments), validations: JSON.parse(JSON.stringify(sh.validations)), outlineR: new Map(sh.outlineR), outlineC: new Map(sh.outlineC), summaryBelow: sh.summaryBelow, summaryRight: sh.summaryRight, advFilter: sh.advFilter ? JSON.parse(JSON.stringify(sh.advFilter)) : null, dataTables: JSON.parse(JSON.stringify(sh.dataTables)), scenarios: JSON.parse(JSON.stringify(sh.scenarios)), print: JSON.parse(JSON.stringify(sh.print)), grid: sh.grid, headings: sh.headings, sel: { ...sh.sel } };
     }
     restoreSheet(s) {
       const sh = s.sheet;
-      for (const k of ['cells', 'colW', 'rowH', 'hiddenR', 'hiddenC', 'merges', 'freeze', 'rtl', 'name', 'tabColor', 'hidden', 'filter', 'cond', 'charts', 'images', 'comments', 'validations', 'print', 'grid', 'headings']) sh[k] = s[k];
+      for (const k of ['cells', 'colW', 'rowH', 'hiddenR', 'hiddenC', 'merges', 'freeze', 'rtl', 'name', 'tabColor', 'hidden', 'filter', 'cond', 'charts', 'images', 'comments', 'validations', 'outlineR', 'outlineC', 'summaryBelow', 'summaryRight', 'advFilter', 'dataTables', 'scenarios', 'print', 'grid', 'headings']) sh[k] = s[k];
       sh.sel = { ...s.sel };
       sh.invalidate();
     }
     snapshot(scope) {
       const all = scope === 'book';
-      return { all, order: this.sheets.slice(), names: this.names.slice(), active: this.active, states: (all ? this.sheets : [this.sheet]).map(sh => this.snapSheet(sh)) };
+      return { all, order: this.sheets.slice(), names: this.names.slice(), conns: all ? JSON.parse(JSON.stringify(this.connections)) : null, active: this.active, states: (all ? this.sheets : [this.sheet]).map(sh => this.snapSheet(sh)) };
     }
     restore(snap) {
-      if (snap.all) { this.sheets = snap.order.slice(); this.names = snap.names.slice(); }
+      if (snap.all) { this.sheets = snap.order.slice(); this.names = snap.names.slice(); if (snap.conns) this.connections = snap.conns; }
       snap.states.forEach(s => this.restoreSheet(s));
       this.active = Math.min(snap.active, this.sheets.length - 1);
       if (snap.all) this.active = snap.active;
@@ -227,6 +289,7 @@
       sh.colW = remap(sh.colW, false); sh.rowH = remap(sh.rowH, true);
       const remapSet = (s, isRowSet) => new Set(Array.from(remap(new Map(Array.from(s).map(x => [x, 1])), isRowSet).keys()));
       sh.hiddenR = remapSet(sh.hiddenR, true); sh.hiddenC = remapSet(sh.hiddenC, false);
+      sh.outlineR = remap(sh.outlineR, true); sh.outlineC = remap(sh.outlineC, false);
       const com = new Map(); for (const [k, t] of sh.comments) { const [r, c] = rc(k); const p = mv(r, c); if (p) com.set(key(p[0], p[1]), t); } sh.comments = com;
       const adjG = (g) => {
         let lo = isRow ? g.r1 : g.c1, hi = isRow ? g.r2 : g.c2;
@@ -238,6 +301,8 @@
       sh.cond = sh.cond.map(cf => { const g = adjG(cf.g); return g ? { ...cf, g } : null; }).filter(Boolean);
       sh.validations = sh.validations.map(v => { const g = adjG(v.g); return g ? { ...v, g } : null; }).filter(Boolean);
       if (sh.filter) { const g = adjG(sh.filter.g); sh.filter = g ? { ...sh.filter, g } : null; }
+      if (sh.advFilter) { const g = adjG(sh.advFilter.g); sh.advFilter = g ? { ...sh.advFilter, g, hidden: [] } : null; }
+      sh.dataTables = sh.dataTables.map(d => { const g = adjG(d.g); return g ? { ...d, g } : null; }).filter(Boolean);
       if (sh.print.area) { const g = adjG(sh.print.area); sh.print.area = g; }
       for (const ch of sh.charts) { const g = adjG(ch.g); if (g) ch.g = g; }
       if (isRow && sh.freeze.r > at) sh.freeze.r = Math.max(at, sh.freeze.r + count);
@@ -287,8 +352,10 @@
     }
     renameSheet(sh, name) {
       const old = sh.name; sh.name = name;
+      for (const cn of this.connections) for (const p of cn.ranges || []) if (p.sheet === old) p.sheet = name;
       for (const other of this.sheets) for (const [k, cell] of other.cells) if (cell.f && cell.f.includes(old)) other.cells.set(k, { ...cell, f: E.renameSheetInFormula(cell.f, old, name), ast: null });
     }
   }
+  Book.EXT = 100000; // sheet numbers from here on belong to other workbooks
   Model.Book = Book;
 })();

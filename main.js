@@ -292,6 +292,33 @@ ipcMain.handle('file:write', async (_e, { filePath, data, isText }) => {
 });
 
 ipcMain.handle('file:exists', (_e, p) => fs.existsSync(p));
+// ---- Noon Sheets › Data: files and web pages to import (not added to the recent files list)
+const DATA_FILTERS = {
+  text: () => [{ name: L('Text Files', 'ملفات نصية') + ' (*.txt, *.csv, *.prn, *.tsv)', extensions: ['txt', 'csv', 'prn', 'tsv', 'tab'] }],
+  access: () => [{ name: L('Access Databases', 'قواعد بيانات Access') + ' (*.mdb, *.accdb)', extensions: ['mdb', 'accdb'] }],
+  xml: () => [{ name: L('XML Files', 'ملفات XML') + ' (*.xml)', extensions: ['xml'] }],
+  json: () => [{ name: L('JSON Files', 'ملفات JSON') + ' (*.json)', extensions: ['json'] }],
+  workbook: () => [{ name: L('Workbooks', 'المصنفات') + ' (*.xlsx, *.xlsm, *.xls, *.csv)', extensions: ['xlsx', 'xlsm', 'xls', 'csv'] }],
+  any: () => [{ name: L('All Data Sources', 'كل مصادر البيانات'), extensions: ['mdb', 'accdb', 'txt', 'csv', 'prn', 'tsv', 'xml', 'json', 'xlsx', 'xlsm', 'xls'] }],
+};
+ipcMain.handle('data:pick', async (e, kind) => {
+  const f = (DATA_FILTERS[kind] || DATA_FILTERS.any)();
+  const r = await dialog.showOpenDialog(winOf(e), { title: L('Select Data Source', 'اختيار مصدر البيانات'), defaultPath: defaultDir(), properties: ['openFile'], filters: f.concat([{ name: L('All Files', 'كافة الملفات'), extensions: ['*'] }]) });
+  return r.canceled ? null : r.filePaths[0];
+});
+ipcMain.handle('data:read', async (_e, filePath) => {
+  const stat = fs.statSync(filePath);
+  if (stat.size > 300 * 1024 * 1024) throw new Error('The file is too large to import.');
+  return { name: path.basename(filePath), path: filePath, data: fs.readFileSync(filePath), size: stat.size, modified: stat.mtime };
+});
+ipcMain.handle('data:fetch', async (_e, url) => {
+  if (!/^https?:\/\//i.test(String(url))) throw new Error('Only http and https addresses can be read.');
+  const { net } = require('electron');
+  const res = await net.fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) NoonSheets/2.0 Safari/537.36', 'Accept-Language': uiLang === 'ar' ? 'ar,en;q=0.8' : 'en,ar;q=0.6' } });
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > 50 * 1024 * 1024) throw new Error('The page is too large.');
+  return { ok: res.ok, status: res.status, type: res.headers.get('content-type') || '', data: buf, url: res.url };
+});
 // ---- .doc (Word 97-2003): converted with Microsoft Word when installed, otherwise LibreOffice
 const os = require('os');
 const { execFile } = require('child_process');

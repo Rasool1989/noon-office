@@ -2,7 +2,7 @@
 <html lang="en" data-app="sheets">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https: http: file:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; frame-src 'self' blob: data:; connect-src 'self' data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https: http: file:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; frame-src 'self' blob: data:; connect-src 'self' data: blob: https: http:">
 <title>Book1 - Noon Sheets</title>
 <link rel="stylesheet" href="../styles.css">
 <link rel="stylesheet" href="../digits.css">
@@ -287,16 +287,48 @@
 
   <!-- ================= DATA ================= -->
   <div class="panel" data-panel="data">
+    <div class="group data-wide">
+      <div class="gbody">
+        <button class="rb big" data-cmd="fromAccess" data-icon="dtAccess" data-size="32" title="Import data from a Microsoft Access database (.mdb, .accdb)"><span class="lbl">From<br>Access</span></button>
+        <button class="rb big" data-cmd="fromWeb" data-icon="dtWeb" data-size="32" title="Import a table from a web page"><span class="lbl">From<br>Web</span></button>
+        <button class="rb big" data-cmd="fromText" data-icon="dtText" data-size="32" title="Import data from a text or CSV file"><span class="lbl">From<br>Text</span></button>
+        <button class="rb big" data-menu="otherSourcesMenu" data-icon="dtOther" data-size="32" title="Import from XML, JSON, a data feed or another workbook"><span class="lbl">From Other<br>Sources <span class="caret"></span></span></button>
+        <button class="rb big" data-cmd="existingConnections" data-icon="dtExisting" data-size="32" title="Import data again from a connection of this workbook"><span class="lbl">Existing<br>Connections</span></button>
+      </div>
+      <div class="glabel">Get External Data</div>
+    </div>
+    <div class="group data-narrow">
+      <div class="gbody">
+        <button class="rb big" data-menu="getDataMenu" data-icon="dtOther" data-size="32"><span class="lbl">Get External<br>Data <span class="caret"></span></span></button>
+      </div>
+      <div class="glabel">Get External Data</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="split big">
+          <button class="rb big" data-cmd="refreshAll" data-icon="dtRefresh" data-size="32" title="Refresh All (Ctrl+Alt+F5)"><span class="lbl">Refresh All</span></button>
+          <button class="rb big-arrow" data-menu="refreshMenu" data-label="Refresh All"><span class="caret"></span></button>
+        </div>
+        <div class="stack">
+          <button class="rb small" data-cmd="connections" data-icon="dtConnections" title="Workbook Connections"><span class="lbl">Connections</span></button>
+          <button class="rb small" data-cmd="connProps" data-icon="dtProps" title="Properties of the imported data at the selected cell"><span class="lbl">Properties</span></button>
+          <button class="rb small" data-cmd="editLinks" data-icon="dtLinks" title="Links to other workbooks"><span class="lbl">Edit Links</span></button>
+        </div>
+      </div>
+      <div class="glabel">Connections</div>
+    </div>
     <div class="group">
       <div class="gbody">
         <div class="stack">
-          <button class="rb small" data-cmd="sortAsc" data-icon="sortAsc"><span class="lbl">Sort A to Z</span></button>
-          <button class="rb small" data-cmd="sortDesc" data-icon="sortDesc"><span class="lbl">Sort Z to A</span></button>
+          <button class="rb small" title="Sort A to Z" data-cmd="sortAsc" data-icon="sortAsc"><span class="lbl">Sort A to Z</span></button>
+          <button class="rb small" title="Sort Z to A" data-cmd="sortDesc" data-icon="sortDesc"><span class="lbl">Sort Z to A</span></button>
         </div>
         <button class="rb big" data-cmd="sortDialog" data-icon="sortDialog" data-size="32"><span class="lbl">Sort</span></button>
-        <button class="rb big" data-cmd="filter" data-state="filter" data-icon="filter" data-size="32"><span class="lbl">Filter</span></button>
+        <button class="rb big" data-cmd="filter" data-state="filter" data-icon="filter" data-size="32" title="Filter (Ctrl+Shift+L)"><span class="lbl">Filter</span></button>
         <div class="stack">
-          <button class="rb small" data-cmd="clearFilter" data-icon="filterClear"><span class="lbl">Clear</span></button>
+          <button class="rb small" title="Clear" data-cmd="clearFilter" data-icon="filterClear"><span class="lbl">Clear</span></button>
+          <button class="rb small" title="Reapply" data-cmd="reapplyFilter" data-icon="dtReapply"><span class="lbl">Reapply</span></button>
+          <button class="rb small" data-cmd="advancedFilter" data-icon="dtAdvanced" title="Advanced Filter: criteria range, copy to another place, unique records"><span class="lbl">Advanced</span></button>
         </div>
       </div>
       <div class="glabel">Sort &amp; Filter</div>
@@ -305,9 +337,31 @@
       <div class="gbody">
         <button class="rb big" data-cmd="textToColumns" data-icon="textToCols" data-size="32"><span class="lbl">Text to<br>Columns</span></button>
         <button class="rb big" data-cmd="removeDuplicates" data-icon="removeDup" data-size="32"><span class="lbl">Remove<br>Duplicates</span></button>
-        <button class="rb big" data-cmd="dataValidation" data-icon="validation" data-size="32"><span class="lbl">Data<br>Validation</span></button>
+        <div class="stack">
+          <span class="split-sm"><button class="rb small" title="Data Validation" data-cmd="dataValidation" data-icon="validation"><span class="lbl">Data Validation</span></button><button class="rb arrow" data-menu="validationMenu"><span class="caret"></span></button></span>
+          <button class="rb small" data-cmd="consolidate" data-icon="dtConsolidate" title="Combine values from several ranges"><span class="lbl">Consolidate</span></button>
+          <button class="rb small" title="What-If Analysis" data-menu="whatIfMenu" data-icon="dtWhatIf"><span class="lbl">What-If Analysis <span class="caret"></span></span></button>
+        </div>
       </div>
       <div class="glabel">Data Tools</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="split big">
+          <button class="rb big" data-cmd="group" data-icon="dtGroup" data-size="32" title="Group rows or columns (Shift+Alt+Right)"><span class="lbl">Group</span></button>
+          <button class="rb big-arrow" data-menu="groupMenu" data-label="Group"><span class="caret"></span></button>
+        </div>
+        <div class="split big">
+          <button class="rb big" data-cmd="ungroup" data-icon="dtUngroup" data-size="32" title="Ungroup rows or columns (Shift+Alt+Left)"><span class="lbl">Ungroup</span></button>
+          <button class="rb big-arrow" data-menu="ungroupMenu" data-label="Ungroup"><span class="caret"></span></button>
+        </div>
+        <button class="rb big" data-cmd="subtotal" data-icon="dtSubtotal" data-size="32" title="Add subtotals for each group of rows"><span class="lbl">Subtotal</span></button>
+        <div class="stack">
+          <button class="rb small" title="Show Detail" data-cmd="showDetail" data-icon="dtShow"><span class="lbl">Show Detail</span></button>
+          <button class="rb small" title="Hide Detail" data-cmd="hideDetail" data-icon="dtHide"><span class="lbl">Hide Detail</span></button>
+        </div>
+      </div>
+      <div class="glabel">Outline<button class="launcher" data-cmd="outlineSettings" title="Outline settings"></button></div>
     </div>
   </div>
 
@@ -466,6 +520,9 @@
 <script src="charts.js"></script>
 <script src="grid.js"></script>
 <script src="app.js"></script>
+<script src="vendor/mdb-reader.js"></script>
+<script src="data.js"></script>
+<script src="data2.js"></script>
 <script src="app2.js"></script>
 </body>
 </html>

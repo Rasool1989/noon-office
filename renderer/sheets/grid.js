@@ -38,14 +38,20 @@
   const colAt = (x) => { if (x >= colPos[colLimit]) return Math.min(16383, colLimit + Math.floor((x - colPos[colLimit]) / sh().defW)); return bsearch(colPos, colLimit, x); };
   const rowAt = (y) => { if (y >= rowPos[rowLimit]) return Math.min(1048575, rowLimit + Math.floor((y - rowPos[rowLimit]) / sh().defH)); return bsearch(rowPos, rowLimit, y); };
   const Z = () => sh().zoom || 1;
-  let HW = 40, HH = 20; // header sizes (zoomed)
+  let HW = 40, HH = 20; // header sizes (zoomed), outline gutters included
+  let OW = 0, OH = 0;   // outline gutters: beside the row numbers and above the column letters
+  const outlineInfo = M.outlineInfo;
+  G.outlineInfo = outlineInfo;
   function headerSizes() {
     const s = sh(), z = Z();
-    if (!s.headings) { HW = 0; HH = 0; return; }
+    const o = outlineInfo(s); const step = Math.round(16 * z);
+    OW = o.rows.max && s.outlineSymbols !== false ? (o.rows.max + 1) * step + 4 : 0;
+    OH = o.cols.max && s.outlineSymbols !== false ? (o.cols.max + 1) * step + 4 : 0;
+    if (!s.headings) { HW = OW; HH = OH; return; }
     const lastRow = rowAt(scrollY() / z + area.clientHeight / z) + 1;
     ctx.font = `${Math.round(11 * z)}px "Segoe UI", Tahoma, Arial, sans-serif`;
-    HW = Math.max(Math.round(30 * z), Math.ceil(ctx.measureText(String(lastRow)).width + 12 * z));
-    HH = Math.round(20 * z);
+    HW = OW + Math.max(Math.round(30 * z), Math.ceil(ctx.measureText(String(lastRow)).width + 12 * z));
+    HH = OH + Math.round(20 * z);
   }
   function sizeSpacer() {
     const z = Z();
@@ -83,6 +89,7 @@
     const c = lx < 0 ? -1 : colAt((lx < fx ? lx : lx + scrollX()) / z);
     const r = ly < 0 ? -1 : rowAt((ly < fy ? ly : ly + scrollY()) / z);
     const res = { x, y, r, c };
+    if ((OW && x < OW) || (OH && y < OH)) { res.area = 'outline'; res.target = outlineHits.find(o => x >= o.x - 2 && x <= o.x + o.w + 2 && y >= o.y - 2 && y <= o.y + o.h + 2) || null; return res; }
     if (x < HW && y < HH) res.area = 'corner';
     else if (y < HH) {
       res.area = 'colhead';
@@ -285,8 +292,16 @@
     ctx.strokeStyle = '#8a9a98'; ctx.lineWidth = 1;
     if (fr.c) { const X = Math.round(mx(HW + fxp)) + 0.5; ctx.beginPath(); ctx.moveTo(X, 0); ctx.lineTo(X, h); ctx.stroke(); }
     if (fr.r) { const Y = Math.round(HH + fyp) - 0.5; ctx.beginPath(); ctx.moveTo(0, Y); ctx.lineTo(w, Y); ctx.stroke(); }
+    // Circle Invalid Data
+    if (G.circles && G.circles.length) {
+      ctx.save(); ctx.beginPath(); ctx.rect(RTL() ? 0 : HW, HH, w - HW, h - HH); ctx.clip();
+      ctx.strokeStyle = '#e0262b'; ctx.lineWidth = Math.max(1.5, 1.8 * z);
+      for (const p of G.circles) { if (p.si !== si()) continue; const b = cellBox(p.r, p.c); if (b.w <= 0 || b.h <= 0 || b.y > h || b.y + b.h < HH) continue; ctx.beginPath(); ctx.ellipse(mx(b.x + b.w / 2), b.y + b.h / 2, b.w / 2 + 4 * z, b.h / 2 + 3 * z, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.restore();
+    }
     // headers
     if (s.headings) drawHeaders(s, cols, rows, z, sel);
+    drawOutline(s, z, w, h);
     positionObjects();
     positionEditor();
     if (G.onPaint) G.onPaint();
@@ -387,38 +402,112 @@
     const g = normalize(sel);
     ctx.font = `${Math.round(11 * z)}px "Segoe UI", Tahoma, Arial, sans-serif`;
     ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.direction = 'ltr';
-    // column headers
-    ctx.fillStyle = '#f1f4f3'; ctx.fillRect(0, 0, w, HH);
-    ctx.fillStyle = '#f1f4f3'; ctx.fillRect(RTL() ? w - HW : 0, 0, HW, h);
+    // column headers (below the outline gutter, if any)
+    const CT = OH, CHH = HH - OH, RW = HW - OW;
+    ctx.fillStyle = '#f1f4f3'; ctx.fillRect(0, CT, w, CHH);
+    ctx.fillStyle = '#f1f4f3'; ctx.fillRect(RTL() ? w - HW : OW, 0, RW, h);
     const allRows = g.r1 === 0 && g.r2 >= 1048575, allCols = g.c1 === 0 && g.c2 >= 16383;
     for (const c of cols) {
       const b = cellBox(0, c); const X = RTL() ? w - b.x - b.w : b.x;
       if (b.x + b.w < HW) continue;
       const on = c >= g.c1 && c <= g.c2;
-      if (on) { ctx.fillStyle = allRows ? '#1d7f4e' : '#cfe6da'; ctx.fillRect(X, 0, b.w, HH); ctx.fillStyle = '#1d7f4e'; ctx.fillRect(X, HH - 2, b.w, 2); }
+      ctx.save(); ctx.beginPath(); ctx.rect(RTL() ? 0 : HW, CT, w - HW, CHH); ctx.clip();
+      if (on) { ctx.fillStyle = allRows ? '#1d7f4e' : '#cfe6da'; ctx.fillRect(X, CT, b.w, CHH); ctx.fillStyle = '#1d7f4e'; ctx.fillRect(X, HH - 2, b.w, 2); }
       ctx.fillStyle = on && allRows ? '#fff' : on ? '#11603a' : '#4a5a58';
-      ctx.save(); ctx.beginPath(); ctx.rect(RTL() ? 0 : HW, 0, w - HW, HH); ctx.clip();
-      ctx.fillText(E.colName(c), X + b.w / 2, HH / 2 + 0.5);
-      ctx.strokeStyle = '#cbd3d1'; ctx.beginPath(); const L = Math.round(RTL() ? X : X + b.w) - 0.5; ctx.moveTo(L, 0); ctx.lineTo(L, HH); ctx.stroke();
+      ctx.fillText(E.colName(c), X + b.w / 2, CT + CHH / 2 + 0.5);
+      ctx.strokeStyle = '#cbd3d1'; ctx.beginPath(); const L = Math.round(RTL() ? X : X + b.w) - 0.5; ctx.moveTo(L, CT); ctx.lineTo(L, HH); ctx.stroke();
       ctx.restore();
     }
     for (const r of rows) {
       const b = cellBox(r, 0); if (b.y + b.h < HH) continue;
       const on = r >= g.r1 && r <= g.r2;
-      const X = RTL() ? w - HW : 0;
-      ctx.save(); ctx.beginPath(); ctx.rect(X, HH, HW, h - HH); ctx.clip();
-      if (on) { ctx.fillStyle = allCols ? '#1d7f4e' : '#cfe6da'; ctx.fillRect(X, b.y, HW, b.h); ctx.fillStyle = '#1d7f4e'; ctx.fillRect(RTL() ? X : HW - 2, b.y, 2, b.h); }
+      const X = RTL() ? w - HW : OW;
+      ctx.save(); ctx.beginPath(); ctx.rect(X, HH, RW, h - HH); ctx.clip();
+      if (on) { ctx.fillStyle = allCols ? '#1d7f4e' : '#cfe6da'; ctx.fillRect(X, b.y, RW, b.h); ctx.fillStyle = '#1d7f4e'; ctx.fillRect(RTL() ? X : HW - 2, b.y, 2, b.h); }
       ctx.fillStyle = on && allCols ? '#fff' : on ? '#11603a' : '#4a5a58';
-      ctx.fillText(Suite.numeralMode() === 'hindi' ? FW.toHindi(r + 1) : String(r + 1), X + HW / 2, b.y + b.h / 2 + 0.5);
-      ctx.strokeStyle = '#cbd3d1'; ctx.beginPath(); ctx.moveTo(X, Math.round(b.y + b.h) - 0.5); ctx.lineTo(X + HW, Math.round(b.y + b.h) - 0.5); ctx.stroke();
+      ctx.fillText(Suite.numeralMode() === 'hindi' ? FW.toHindi(r + 1) : String(r + 1), X + RW / 2, b.y + b.h / 2 + 0.5);
+      ctx.strokeStyle = '#cbd3d1'; ctx.beginPath(); ctx.moveTo(X, Math.round(b.y + b.h) - 0.5); ctx.lineTo(X + RW, Math.round(b.y + b.h) - 0.5); ctx.stroke();
       ctx.restore();
     }
     ctx.strokeStyle = '#b5bfbd'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(0, HH - 0.5); ctx.lineTo(w, HH - 0.5); ctx.stroke();
-    const LX = RTL() ? w - HW + 0.5 : HW - 0.5; ctx.beginPath(); ctx.moveTo(LX, 0); ctx.lineTo(LX, h); ctx.stroke();
+    const LX = RTL() ? w - HW + 0.5 : HW - 0.5; ctx.beginPath(); ctx.moveTo(LX, CT); ctx.lineTo(LX, h); ctx.stroke();
     // corner (select all)
-    ctx.fillStyle = '#e4e9e7'; ctx.fillRect(RTL() ? w - HW : 0, 0, HW, HH);
+    ctx.fillStyle = '#e4e9e7'; ctx.fillRect(RTL() ? w - HW : OW, CT, RW, CHH);
     ctx.fillStyle = '#9aa8a6'; ctx.beginPath(); if (RTL()) { ctx.moveTo(w - HW + 4, HH - 4); ctx.lineTo(w - HW + 4 + 10 * z, HH - 4); ctx.lineTo(w - HW + 4, HH - 4 - 10 * z); } else { ctx.moveTo(HW - 4, HH - 4); ctx.lineTo(HW - 4 - 10 * z, HH - 4); ctx.lineTo(HW - 4, HH - 4 - 10 * z); } ctx.fill();
+  }
+
+  // ================================================================ outline (Data › Group): brackets, +/- buttons and level numbers
+  let outlineHits = [];
+  function drawOutline(s, z, w, h) {
+    outlineHits = [];
+    if (!OW && !OH) return;
+    const o = outlineInfo(s); const step = Math.round(16 * z); const bs = Math.max(9, Math.round(11 * z));
+    const LN = '#6f817e';
+    const rect = (x, y, ww, hh) => ctx.fillRect(RTL() ? w - x - ww : x, y, ww, hh);
+    const seg = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(Math.round(mx(x1)) + 0.5, Math.round(y1) + 0.5); ctx.lineTo(Math.round(mx(x2)) + 0.5, Math.round(y2) + 0.5); ctx.stroke(); };
+    const button = (x, y, label, info) => {
+      ctx.fillStyle = '#ffffff'; rect(x, y, bs, bs);
+      ctx.strokeStyle = LN; ctx.lineWidth = 1; ctx.strokeRect(Math.round(RTL() ? w - x - bs : x) + 0.5, Math.round(y) + 0.5, bs - 1, bs - 1);
+      const cxm = mx(x + bs / 2), cym = y + bs / 2, d = bs * 0.27;
+      if (label === '+' || label === '-') { ctx.strokeStyle = '#2b3836'; ctx.lineWidth = Math.max(1.2, 1.3 * z); ctx.beginPath(); ctx.moveTo(cxm - d, cym); ctx.lineTo(cxm + d, cym); if (label === '+') { ctx.moveTo(cxm, cym - d); ctx.lineTo(cxm, cym + d); } ctx.stroke(); ctx.lineWidth = 1; }
+      else { ctx.fillStyle = '#2b3836'; ctx.font = `600 ${Math.round(9 * z)}px "Segoe UI", Tahoma, Arial, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr'; ctx.fillText(label, cxm, cym + 0.5); }
+      outlineHits.push({ x, y, w: bs, h: bs, ...info });
+    };
+    ctx.save();
+    ctx.fillStyle = '#f4f7f6';
+    if (OW) rect(0, 0, OW, h);
+    if (OH) rect(0, 0, w, OH);
+    ctx.strokeStyle = '#d3dbd9'; ctx.lineWidth = 1;
+    if (OW) seg(OW - 1, 0, OW - 1, h);
+    if (OH) seg(0, OH - 1, RTL() ? 0 : w, OH - 1);
+    // level numbers: rows in the box left of the column letters, columns in the box above the row numbers
+    if (OW) for (let i = 0; i <= o.rows.max; i++) button(2 + i * step + (step - bs) / 2, OH + Math.max(0, (HH - OH - bs) / 2), String(i + 1), { axis: 'row', level: i + 1 });
+    if (OH) for (let i = 0; i <= o.cols.max; i++) button(OW + Math.max(0, (HW - OW - bs) / 2), 2 + i * step + (step - bs) / 2, String(i + 1), { axis: 'col', level: i + 1 });
+    // row groups
+    if (OW) {
+      ctx.save(); ctx.beginPath(); ctx.rect(RTL() ? w - OW : 0, HH, OW, h - HH); ctx.clip();
+      for (const run of o.rows.runs) {
+        let collapsed = true; for (let r = run.a; r <= run.b; r++) if (!s.hiddenR.has(r)) { collapsed = false; break; }
+        const xc = 2 + (run.L - 1) * step + step / 2;
+        const top = cellBox(run.a, 0), last = cellBox(run.b, 0);
+        if (last.y + last.h < HH - 2 && !collapsed && !s.summaryBelow) continue;
+        const summ = s.summaryBelow ? run.b + 1 : run.a - 1;
+        const hasBtn = summ >= 0 && summ < 1048576 && !s.hiddenR.has(summ);
+        ctx.strokeStyle = LN; ctx.lineWidth = 1;
+        let by = null;
+        if (hasBtn) { const sb = cellBox(summ, 0); by = sb.y + (sb.h - bs) / 2; }
+        if (!collapsed) {
+          const y1 = top.y + 2, y2 = last.y + last.h - 2;
+          if (s.summaryBelow) { const end = by != null ? by : y2; seg(xc, y1, xc, end); seg(xc, y1, xc + step / 2 - 1, y1); }
+          else { const st = by != null ? by + bs : y1; seg(xc, st, xc, y2); seg(xc, y2, xc + step / 2 - 1, y2); }
+        }
+        if (by != null && by + bs > HH && by < h) button(xc - bs / 2, by, collapsed ? '+' : '-', { axis: 'row', run, collapsed });
+      }
+      ctx.restore();
+    }
+    // column groups
+    if (OH) {
+      ctx.save(); ctx.beginPath(); ctx.rect(RTL() ? 0 : HW, 0, w - HW, OH); ctx.clip();
+      for (const run of o.cols.runs) {
+        let collapsed = true; for (let c = run.a; c <= run.b; c++) if (!s.hiddenC.has(c)) { collapsed = false; break; }
+        const yc = 2 + (run.L - 1) * step + step / 2;
+        const first = cellBox(0, run.a), last = cellBox(0, run.b);
+        const summ = s.summaryRight ? run.b + 1 : run.a - 1;
+        const hasBtn = summ >= 0 && summ < 16384 && !s.hiddenC.has(summ);
+        ctx.strokeStyle = LN; ctx.lineWidth = 1;
+        let bx = null;
+        if (hasBtn) { const sb = cellBox(0, summ); bx = sb.x + (sb.w - bs) / 2; }
+        if (!collapsed) {
+          const x1 = first.x + 2, x2 = last.x + last.w - 2;
+          if (s.summaryRight) { const end = bx != null ? bx : x2; seg(x1, yc, end, yc); seg(x1, yc, x1, yc + step / 2 - 1); }
+          else { const st = bx != null ? bx + bs : x1; seg(st, yc, x2, yc); seg(x2, yc, x2, yc + step / 2 - 1); }
+        }
+        if (bx != null && bx + bs > HW && bx < w) button(bx, yc - bs / 2, collapsed ? '+' : '-', { axis: 'col', run, collapsed });
+      }
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   // ================================================================ selection helpers
@@ -750,6 +839,7 @@
     if (G.editing && !G.commitEdit(null)) return;
     e.preventDefault();
     input.focus({ preventScroll: true });
+    if (h.area === 'outline') { if (h.target && G.onOutline) G.onOutline(h.target); return; }
     if (h.area === 'corner') { G.select(0, 0, 1048575, 16383, true); return; }
     if (h.area === 'colhead') {
       if (h.edge != null) { drag = { mode: 'colresize', c: h.edge, start: e.clientX, w0: s.colWidth(h.edge) }; return; }
@@ -783,7 +873,7 @@
       let cur = 'cell';
       if (h.area === 'colhead') cur = h.edge != null ? 'col-resize' : 'col';
       else if (h.area === 'rowhead') cur = h.edge != null ? 'row-resize' : 'row';
-      else if (h.area === 'corner') cur = 'default';
+      else if (h.area === 'corner' || h.area === 'outline') cur = 'default';
       else {
         const box = rangeBox(G.selRange()); const hx = box.x + box.w, hy = box.y + box.h;
         if (Math.abs(h.x - hx) <= 5 && Math.abs(h.y - hy) <= 5) cur = 'crosshair';

@@ -678,7 +678,7 @@
   function listItems(v) { const src = String(v.source || ''); if (/^=/.test(src) || /^[A-Za-z$']/.test(src) && E.parseRef(src.replace(/^.*!/, '').replace(/\$/g, ''))) { return IO.refValues(book, src.replace(/^=/, '')).filter(x => x != null && x !== '').map(String); } return src.replace(/^"|"$/g, '').split(/[,،;؛]/).map(x => x.trim()).filter(Boolean); }
   function showValidationButton() {
     const { r, c } = active(); const v = validationAt(r, c);
-    if (!v) { valBtn.style.display = 'none'; return; }
+    if (!v || (v.type && v.type !== 'list') || v.drop === false || !String(v.source || '')) { valBtn.style.display = 'none'; return; }
     const b = G.cellBox(r, c); const W2 = $('#grid-area').clientWidth;
     valBtn.style.display = 'block'; valBtn.style.top = (b.y + b.h - 18) + 'px'; valBtn.style.left = (sh().rtl ? W2 - b.x - b.w - 19 : b.x + b.w + 1) + 'px';
   }

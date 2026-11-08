@@ -64,3 +64,48 @@ body.no-fx #formula-bar { display: none; }
 .ts-grid { display: grid; grid-template-columns: repeat(5, 60px); gap: 6px; padding: 8px; }
 .ts-grid button { width: 60px; height: 44px; padding: 2px; border: 1px solid #c4cdcb; background: #fff; border-radius: 4px; }
 .cf-sw { display: inline-block; width: 30px; height: 14px; border: 1px solid #999; vertical-align: middle; margin-inline-end: 6px; }
+
+/* ---------------- Data tab ---------------- */
+.panel .group.data-narrow { display: none; }
+/* narrow windows: the five Get External Data buttons fold into one */
+.panel.data-compact .group.data-wide { display: none; }
+.panel.data-compact .group.data-narrow { display: flex; }
+.panel.data-compact2 .group .stack .rb.small .lbl { display: none; }
+/* picking a reference on the sheet while a dialog waits */
+.ref-pick { min-width: 0 !important; width: 26px; height: 24px; padding: 0 !important; display: inline-grid; place-items: center; flex: none; }
+.ref-pick:disabled { opacity: .45; }
+.ref-bar { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3000; display: flex; gap: 8px; align-items: center; padding: 7px 10px; background: #fff; border: 1px solid #b9c6c3; border-radius: 10px; box-shadow: 0 6px 22px rgba(0, 0, 0, .22); font: 12px "Segoe UI", Tahoma, sans-serif; }
+.ref-bar input { width: 260px; height: 24px; padding: 0 6px; border: 1px solid #9fb0ad; border-radius: 5px; font: 13px Consolas, "Segoe UI", monospace; }
+/* text import / text to columns */
+.tw fieldset { margin: 6px 0; min-width: 0; }
+.tw-cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.tw-cols > fieldset:first-child { grid-row: span 2; }
+.tw-row { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin: 3px 0; }
+.tw-block { display: block; margin: 3px 0; }
+.tw-hint { color: #5b6a68; font-size: 11.5px; margin: 4px 0; line-height: 1.45; }
+.tw-prev-lbl { margin: 6px 0 2px; font-weight: 600; }
+.tw-prev { height: 190px; overflow: auto; border: 1px solid #b9c6c3; background: #fff; border-radius: 4px; direction: ltr; }
+.tw-tab { border-collapse: collapse; font: 12px "Segoe UI", Tahoma, sans-serif; }
+.tw-tab th, .tw-tab td { border: 1px solid #e0e6e4; padding: 2px 8px; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.tw-tab th { background: #eef3f2; font-weight: 600; color: #3b4c4a; position: sticky; top: 0; }
+.tw-tab .sel { background: #d6ece5; } .tw-tab th.sel { background: #0f6b6f; color: #fff; }
+.tw-tab .skip { color: #9aa6a4; text-decoration: line-through; }
+.tw-fx { position: relative; font: 12px/17px Consolas, "Courier New", monospace; white-space: pre; padding: 4px 6px; border-bottom: 1px solid #d6dedc; cursor: text; background: #fbfcfc; min-width: max-content; }
+.tw-meas { position: absolute; visibility: hidden; white-space: pre; }
+.tw-brk { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #0f6b6f; cursor: pointer; }
+.tw-brk::before { content: ""; position: absolute; top: 0; left: -5px; border: 4px solid transparent; border-top-color: #0f6b6f; }
+/* web query */
+.wq-wrap { display: flex; gap: 10px; margin-top: 6px; }
+.wq-list { width: 200px; height: 300px; flex: none; }
+.wq-list > div { padding: 5px 8px; border-bottom: 1px solid #eef2f1; cursor: pointer; }
+.wq-prev { flex: 1; height: 300px; }
+.wq-dim { color: #6b7977; font-size: 11.5px; }
+/* connection lists */
+.cn-row { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr; gap: 8px; padding: 4px 8px; cursor: pointer; border-bottom: 1px solid #eef2f1; }
+.cn-row > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-head { background: #eef3f2; cursor: default; position: sticky; top: 0; }
+/* data validation */
+.dv-grid { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: center; margin-bottom: 8px; }
+.dv-ico { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font: 700 17px "Segoe UI", Arial, sans-serif; flex: none; }
+.dv-tip { position: absolute; z-index: 14; max-width: 240px; padding: 6px 9px; background: #fffef3; border: 1px solid #c9c39b; border-radius: 6px; box-shadow: 0 3px 10px rgba(0, 0, 0, .14); font: 12px "Segoe UI", Tahoma, sans-serif; color: #2f3a39; pointer-events: none; line-height: 1.45; }
+.dv-tip b { display: block; margin-bottom: 2px; }
