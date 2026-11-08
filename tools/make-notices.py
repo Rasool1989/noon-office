@@ -78,10 +78,10 @@ COMPONENTS = [
      'Copyright (c) 2021 Jason Johnston', 'https://github.com/lojjic/bidi-js', [], ''),
     ('Noto Naskh Arabic', '2.021', 'Arabic font embedded into PDFs that Noon PDF Editor saves', PDF, 'OFL-1.1 (Noto)',
      'Copyright 2022 The Noto Project Authors', 'https://github.com/notofonts/arabic', [], ''),
-    ('Electron', '33.4.11', 'Desktop application runtime (Windows app only)', ['Windows app'], 'MIT',
+    ('Electron', '33.4.11', 'Desktop application runtime (desktop apps only)', ['Windows and Linux apps'], 'MIT',
      'Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc.', 'https://www.electronjs.org', [
          ('Chromium and its components', 'BSD-3-Clause and others', 'See LICENSES.chromium.html in the Noon Office installation folder'),
-     ], 'The Windows installer also places LICENSE.electron.txt and LICENSES.chromium.html in the installation folder.'),
+     ], 'The desktop packages also place LICENSE.electron.txt and LICENSES.chromium.html in the installation folder.'),
 ]
 
 LIC_LABEL = {'MIT': 'MIT License', 'Apache-2.0': 'Apache License 2.0', 'LGPL-2.1': 'GNU LGPL 2.1',

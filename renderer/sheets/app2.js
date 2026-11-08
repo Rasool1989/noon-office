@@ -737,7 +737,7 @@
 
   // ================================================================ the app for the shell
   const App = {
-    kind: 'sheets', name: 'Noon Sheets', docWord: 'Book', tagline: 'A spreadsheet program for Windows with full Arabic support',
+    kind: 'sheets', name: 'Noon Sheets', docWord: 'Book', tagline: 'A spreadsheet program with full Arabic support',
     defaultFormat: 'xlsx', nativeFormats: ['xlsx', 'csv'],
     legacy: { xls: { via: 'xlsx', webMessage: 'Saving in the Excel 97-2003 format (.xls) needs the desktop app with Microsoft Excel or LibreOffice installed. Save as Excel Workbook (.xlsx) instead.', failMessage: 'Neither Microsoft Excel nor LibreOffice could convert the workbook. Save it as an Excel Workbook (.xlsx) instead.' } },
     templates: TPL,

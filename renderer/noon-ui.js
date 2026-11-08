@@ -4,6 +4,8 @@
   const tb = document.getElementById('titlebar'), ts = document.getElementById('tabstrip');
   if (!tb || !ts || document.body.classList.contains('ui-noon')) return;
   document.body.classList.add('ui-noon');
+  // Linux: the desktop draws the window's title bar and buttons, so no room is kept for them
+  if (window.host && host.platform === 'linux') document.documentElement.classList.add('native-frame');
   tb.appendChild(ts);
   const end = document.createElement('div');
   end.className = 'tb-end';

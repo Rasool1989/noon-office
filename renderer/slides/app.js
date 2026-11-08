@@ -606,7 +606,7 @@
 
   // ================================================================ the app for the shell
   const App = {
-    kind: 'slides', name: 'Noon Slides', docWord: 'Presentation', tagline: 'A presentation program for Windows with full Arabic support',
+    kind: 'slides', name: 'Noon Slides', docWord: 'Presentation', tagline: 'A presentation program with full Arabic support',
     defaultFormat: 'pptx', nativeFormats: ['pptx'],
     legacy: { ppt: { via: 'pptx', webMessage: 'Saving in the PowerPoint 97-2003 format (.ppt) needs the desktop app with Microsoft PowerPoint or LibreOffice installed. Save as PowerPoint Presentation (.pptx) instead.', failMessage: 'Neither Microsoft PowerPoint nor LibreOffice could convert the presentation. Save it as a PowerPoint Presentation (.pptx) instead.' } },
     templates: TPL,

@@ -71,7 +71,7 @@
     'Web Page': 'صفحة ويب', 'Single file HTML (*.html)': 'ملف HTML منفرد (*.html)', 'Plain Text': 'نص عادي', 'Text only (*.txt)': 'نص فقط (*.txt)', 'Share your document': 'مشاركة المستند',
     'A PDF keeps your layout identical on every computer and is ideal for sending by e-mail or printing at a copy shop.': 'يحافظ ملف PDF على تخطيط المستند كما هو على أي جهاز كمبيوتر، وهو مثالي للإرسال بالبريد الإلكتروني أو للطباعة.',
     'Word Documents (*.docx) open in Microsoft Word 2007 and later, LibreOffice, Google Docs and Noon Writer.': 'تفتح مستندات Word ‏(*.docx) في Microsoft Word 2007 والإصدارات الأحدث وLibreOffice وGoogle Docs وNoon Writer.',
-    'A word processor for Windows with full Arabic support': 'معالج نصوص لنظام Windows بدعم كامل للعربية', 'Keyboard shortcuts': 'اختصارات لوحة المفاتيح',
+    'A word processor with full Arabic support': 'معالج نصوص بدعم كامل للعربية', 'Keyboard shortcuts': 'اختصارات لوحة المفاتيح',
     'Noon Writer reads and writes Microsoft Word documents (.docx), and also saves Web Pages, Plain Text and PDF.': 'يقرأ Noon Writer مستندات Microsoft Word ‏(.docx) ويكتبها، ويحفظ أيضاً صفحات الويب والنص العادي وPDF.',
     'Your documents stay on your computer. AutoRecover copies are kept in your app data folder until you save.': 'تبقى مستنداتك على جهاز الكمبيوتر. يتم الاحتفاظ بنسخ الاسترداد التلقائي في مجلد بيانات التطبيق حتى تقوم بالحفظ.',
     // print page
@@ -82,7 +82,7 @@
     'Portrait Orientation': 'اتجاه عمودي', 'Landscape Orientation': 'اتجاه أفقي', 'Paper size': 'حجم الورق', '1 Page Per Sheet': 'صفحة واحدة لكل ورقة', '2 Pages Per Sheet': 'صفحتان لكل ورقة', '4 Pages Per Sheet': '4 صفحات لكل ورقة',
     '6 Pages Per Sheet': '6 صفحات لكل ورقة', '9 Pages Per Sheet': '9 صفحات لكل ورقة', '16 Pages Per Sheet': '16 صفحة لكل ورقة', 'Color': 'اللون', 'Grayscale': 'تدرج الرمادي', 'Print in color': 'طباعة بالألوان', 'Print in black and white': 'طباعة بالأبيض والأسود',
     'Ready': 'جاهزة', 'Offline': 'غير متصلة', 'Printing': 'تتم الطباعة', 'Paper problem': 'مشكلة في الورق', 'Error': 'خطأ', 'Paused': 'متوقفة مؤقتاً', 'Busy': 'مشغولة', 'Default printer': 'الطابعة الافتراضية',
-    'Add Printer': 'إضافة طابعة', 'Print using the Windows dialog': 'طباعة باستخدام مربع حوار Windows', 'Save as PDF': 'حفظ بتنسيق PDF', 'No printers are installed.': 'لا توجد طابعات مثبتة.', 'Refresh': 'تحديث',
+    'Add Printer': 'إضافة طابعة', 'Print using the system dialog': 'طباعة باستخدام مربع حوار النظام', 'Save as PDF': 'حفظ بتنسيق PDF', 'No printers are installed.': 'لا توجد طابعات مثبتة.', 'Refresh': 'تحديث',
     'Sending the document to the printer…': 'جارٍ إرسال المستند إلى الطابعة…', 'The document was sent to the printer.': 'تم إرسال المستند إلى الطابعة.',
     // ---- dialogs (common)
     'OK': 'موافق', 'Cancel': 'إلغاء الأمر', 'Yes': 'نعم', 'No': 'لا', 'Insert': 'إدراج', 'Apply': 'تطبيق', 'Reset': 'إعادة تعيين', 'Preview': 'معاينة', 'General': 'عام',

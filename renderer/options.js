@@ -552,8 +552,8 @@
         (isWeb() ? '' : `<div class="opt-row"><span class="opt-lbl">${esc(FW.t('Default file location:'))}</span><input type="text" data-k="defaultDir" style="width:300px" placeholder="${esc(FW.t('Documents'))}"><button class="btn" id="op-browse">${esc(FW.t('Browse...'))}</button></div>`),
       language: () => H.head('language', 'Set the Noon Writer Language Preferences.') +
         H.sec('Choose Editing Languages') + (spellInfo && spellInfo.available && spellInfo.available.length
-          ? H.note('Spelling is checked in the languages ticked below (dictionaries installed in Windows).') + `<div class="opt-list" id="op-langs">${spellInfo.available.slice().sort((a, b) => { const sel = w.spellLangs || spellInfo.current || []; return (sel.includes(b) - sel.includes(a)) || a.localeCompare(b); }).map(l => `<label class="chk"><input type="checkbox" value="${esc(l)}"${(w.spellLangs || spellInfo.current || []).includes(l) ? ' checked' : ''}><span data-notr>${esc(langName(l))}</span></label>`).join('')}</div>`
-          : H.note(isWeb() ? 'Your browser checks spelling in the languages set in its own settings.' : 'No spelling dictionaries were found. Add a language in Windows Settings › Time & language › Language.')) +
+          ? H.note('Spelling is checked in the languages ticked below (dictionaries installed on this computer).') + `<div class="opt-list" id="op-langs">${spellInfo.available.slice().sort((a, b) => { const sel = w.spellLangs || spellInfo.current || []; return (sel.includes(b) - sel.includes(a)) || a.localeCompare(b); }).map(l => `<label class="chk"><input type="checkbox" value="${esc(l)}"${(w.spellLangs || spellInfo.current || []).includes(l) ? ' checked' : ''}><span data-notr>${esc(langName(l))}</span></label>`).join('')}</div>`
+          : H.note(isWeb() ? 'Your browser checks spelling in the languages set in its own settings.' : 'No spelling dictionaries were found. Add a language in your system settings.')) +
         H.sec('Choose Display Language') + H.sel('lang', 'Display Language:', [['en', 'English'], ['ar', 'العربية (Arabic)']], 200) +
         H.sec('New documents') + H.sel('newDocDir', 'New documents start:', [['', 'Same as display language'], ['ltr', 'Left-to-right (English)'], ['rtl', 'Right-to-left (Arabic)']], 240),
       advanced: () => H.head('options', 'Advanced options for working with Noon Writer.') +
@@ -597,7 +597,7 @@
         `<div class="opt-row" style="margin-top:10px"><span class="opt-lbl">${esc(FW.t('Manage:'))}</span><select disabled style="width:160px"><option>${esc(FW.t('COM Add-ins'))}</option></select><button class="btn" disabled>${esc(FW.t('Go...'))}</button></div>` +
         H.note('Noon Writer does not load add-ins or macros, so documents cannot run code on your computer.'),
       trust: () => H.head('trustCenter', 'Help keep your documents safe and your computer secure and healthy.') +
-        H.sec('Protecting your privacy') + H.note('Noon Writer keeps your documents on your computer. It does not send your documents or what you type to the internet. Spell checking uses the dictionaries installed in Windows (or in your browser).') +
+        H.sec('Protecting your privacy') + H.note('Noon Writer keeps your documents on your computer. It does not send your documents or what you type to the internet. Spell checking uses the dictionaries installed on this computer (or in your browser).') +
         H.sec('Security & more') + H.note('Noon Writer does not run macros, ActiveX controls or add-ins, and it opens linked web addresses only when you follow a hyperlink.') +
         H.sec('Noon Writer Trust Center') + `<div class="opt-row"><span class="opt-lbl" style="flex:1">${esc(FW.t('The Trust Center contains security and privacy settings. These settings help keep your computer secure.'))}</span>${H.btn('op-trust', 'Trust Center Settings...')}</div>`,
     };
@@ -920,9 +920,9 @@ FW.addTranslations && FW.addTranslations({
   'Keep the last autosaved version if I close without saving': 'الاحتفاظ بآخر نسخة محفوظة تلقائياً إذا أغلقت بدون حفظ', 'AutoRecover file location': 'موقع ملف الاسترداد التلقائي',
   'Default file location': 'موقع الملفات الافتراضي', 'Browse': 'استعراض', 'Documents': 'المستندات', 'AutoRecover copies are kept in this browser.': 'يتم الاحتفاظ بنسخ الاسترداد التلقائي في هذا المستعرض.',
   'Set the Noon Writer Language Preferences.': 'تعيين تفضيلات اللغة في Noon Writer.', 'Choose Editing Languages': 'اختيار لغات التحرير',
-  'Spelling is checked in the languages ticked below (dictionaries installed in Windows).': 'يتم التدقيق الإملائي باللغات المحددة أدناه (القواميس المثبتة في Windows).',
+  'Spelling is checked in the languages ticked below (dictionaries installed on this computer).': 'يتم التدقيق الإملائي باللغات المحددة أدناه (القواميس المثبتة على هذا الكمبيوتر).',
   'Your browser checks spelling in the languages set in its own settings.': 'يدقق المستعرض الإملاء باللغات المعينة في إعداداته.',
-  'No spelling dictionaries were found. Add a language in Windows Settings › Time & language › Language.': 'لم يتم العثور على قواميس إملائية. أضف لغة من إعدادات Windows › الوقت واللغة › اللغة.',
+  'No spelling dictionaries were found. Add a language in your system settings.': 'لم يتم العثور على قواميس إملائية. أضف لغة من إعدادات النظام.',
   'Choose Display Language': 'اختيار لغة العرض', 'Display Language': 'لغة العرض', 'New documents': 'المستندات الجديدة', 'New documents start': 'تبدأ المستندات الجديدة',
   'Same as display language': 'مثل لغة العرض', 'Left-to-right (English)': 'من اليسار إلى اليمين (إنجليزي)', 'Right-to-left (Arabic)': 'من اليمين إلى اليسار (عربي)',
   'Advanced options for working with Noon Writer.': 'خيارات متقدمة للعمل مع Noon Writer.', 'Editing options': 'خيارات التحرير', 'Typing replaces selected text': 'الكتابة تستبدل النص المحدد',
@@ -953,7 +953,7 @@ FW.addTranslations && FW.addTranslations({
   'Noon Writer does not load add-ins or macros, so documents cannot run code on your computer.': 'لا يقوم Noon Writer بتحميل وظائف إضافية أو وحدات ماكرو، لذا لا يمكن للمستندات تشغيل تعليمات برمجية على الكمبيوتر.',
   'Help keep your documents safe and your computer secure and healthy.': 'المساعدة في الحفاظ على أمان مستنداتك وعلى أمان الكمبيوتر وسلامته.',
   'Protecting your privacy': 'حماية خصوصيتك', 'Security & more': 'الأمان والمزيد', 'Noon Writer Trust Center': 'مركز التوثيق في Noon Writer',
-  'Noon Writer keeps your documents on your computer. It does not send your documents or what you type to the internet. Spell checking uses the dictionaries installed in Windows (or in your browser).': 'يحتفظ Noon Writer بمستنداتك على الكمبيوتر، ولا يرسل مستنداتك أو ما تكتبه إلى الإنترنت. يستخدم التدقيق الإملائي القواميس المثبتة في Windows (أو في المستعرض).',
+  'Noon Writer keeps your documents on your computer. It does not send your documents or what you type to the internet. Spell checking uses the dictionaries installed on this computer (or in your browser).': 'يحتفظ Noon Writer بمستنداتك على الكمبيوتر، ولا يرسل مستنداتك أو ما تكتبه إلى الإنترنت. يستخدم التدقيق الإملائي القواميس المثبتة على هذا الكمبيوتر (أو في المستعرض).',
   'Noon Writer does not run macros, ActiveX controls or add-ins, and it opens linked web addresses only when you follow a hyperlink.': 'لا يشغّل Noon Writer وحدات ماكرو أو عناصر تحكم ActiveX أو وظائف إضافية، ولا يفتح عناوين الويب إلا عند تتبع ارتباط تشعبي.',
   'The Trust Center contains security and privacy settings. These settings help keep your computer secure.': 'يحتوي مركز التوثيق على إعدادات الأمان والخصوصية. تساعد هذه الإعدادات في الحفاظ على أمان الكمبيوتر.',
   'Trust Center Settings': 'إعدادات مركز التوثيق', 'Privacy Options': 'خيارات الخصوصية', 'Remove personal information from file properties on save': 'إزالة المعلومات الشخصية من خصائص الملف عند الحفظ',

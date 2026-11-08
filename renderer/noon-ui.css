@@ -142,3 +142,6 @@ body.ui-noon .gnav { border-radius: 6px !important; }
 
 /* tab rows in File › Configurations › Customize Ribbon are not header tabs */
 .dlg .tn.tab { color: inherit !important; }
+
+/* Linux windows use the desktop's own title bar: no space reserved for window buttons */
+html.native-frame body.ui-noon #titlebar { padding-left: 8px !important; padding-right: 8px !important; }

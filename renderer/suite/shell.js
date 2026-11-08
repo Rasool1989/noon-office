@@ -33,8 +33,8 @@
     'Minimize the Ribbon': 'تصغير الشريط', 'Help': 'تعليمات', 'Customize Quick Buttons': 'تخصيص الأزرار السريعة',
     'The file could not be opened.': 'تعذر فتح الملف.', 'The file could not be saved.': 'تعذر حفظ الملف.', 'Ready': 'جاهز', 'Opening…': 'جارٍ الفتح…', 'Saving…': 'جارٍ الحفظ…',
     
-    'A spreadsheet program for Windows with full Arabic support': 'برنامج جداول بيانات لنظام Windows بدعم كامل للعربية',
-    'A presentation program for Windows with full Arabic support': 'برنامج عروض تقديمية لنظام Windows بدعم كامل للعربية',
+    'A spreadsheet program with full Arabic support': 'برنامج جداول بيانات بدعم كامل للعربية',
+    'A presentation program with full Arabic support': 'برنامج عروض تقديمية بدعم كامل للعربية',
     'Part of Noon Office': 'جزء من حزمة Noon Office', 'Contact and support': 'للتواصل والدعم الفني', 'Blank': 'فارغ',
   }, [[/^Saved (.+)$/, 'تم حفظ $1'], [/^Opening (.+)…$/, 'جارٍ فتح $1…']]);
 

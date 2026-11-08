@@ -8,7 +8,7 @@
 
 ![Noon Writer](docs/screenshots/writer-ar.jpg)
 
-Five programs for **Windows 11** and the web with full Arabic support, installed together as an office suite, with their own teal-and-gold look:
+Five programs for **Windows**, **Linux** and the web with full Arabic support, installed together as an office suite, with their own teal-and-gold look:
 
 * **Noon Writer** — word processor (`.docx`, `.doc`, `.html`, `.txt`, PDF)
 * **Noon Sheets** — spreadsheets (`.xlsx`, `.xls`, `.csv`, PDF)
@@ -34,6 +34,14 @@ Download the files from the [Releases](../../releases/latest) page.
 * **Portable:** unzip `Noon Office-2.0.0-win.zip` anywhere and run `Noon Office.exe` (Noon Writer), or `Noon Office.exe --app=sheets`, `--app=slides`, `--app=pdfreader` or `--app=pdfeditor`.
 
 Windows SmartScreen may warn because the build is not code-signed — choose **More info → Run anyway**.
+
+### Linux
+
+* **Ubuntu, Debian, Linux Mint, Zorin, Pop!_OS (recommended):** install `Noon-Office-2.0.0-linux-amd64.deb` by double-clicking it, or with `sudo apt install ./Noon-Office-2.0.0-linux-amd64.deb`. The five programs appear in the applications menu, open their own file types, and can be started from a terminal with `noon-writer`, `noon-sheets`, `noon-slides`, `noon-pdfreader` and `noon-pdfeditor`. Remove with `sudo apt remove noon-office`.
+* **Any other distribution (Fedora, openSUSE, Arch…):** `Noon-Office-2.0.0-linux-x86_64.AppImage` — make it executable (`chmod +x`) and run it; it opens Noon Writer, and the other programs are in File › New. Run it with `--app=sheets`, `--app=slides`, `--app=pdfreader` or `--app=pdfeditor` to start another program directly. On Ubuntu 24.04 and later, use the `.deb` (the AppImage there needs `--no-sandbox`).
+* **Portable:** `Noon-Office-2.0.0-linux-x64.tar.gz` — unpack anywhere and run `noon-office`.
+
+On Linux the windows use the desktop's own title bar. Documents keep the same layout as on Windows when the metric-compatible fonts are installed (the `.deb` recommends them): Carlito for Calibri, Caladea for Cambria, Liberation for Arial / Times New Roman / Courier New, and Noto Naskh Arabic for Arabic text. Converting old `.doc`, `.xls` and `.ppt` files uses LibreOffice when it is installed.
 
 Settings (display language, colour scheme, numerals, user name) are shared by all five programs.
 
@@ -93,12 +101,13 @@ Differences from the desktop app: in Chrome and Edge, Save writes back to the fi
 
 ## Build from source
 
-Requires Node.js 18+ on Windows 10/11.
+Requires Node.js 18+ on Windows 10/11 or Linux.
 
 ```powershell
 npm install
 npm start          # run in development
-npm run dist       # build installer + zip into .\dist
+npm run dist       # Windows: installer + zip into .\dist
+npm run dist:linux # Linux: .deb, AppImage and .tar.gz into ./dist
 ```
 
 ## Project layout
@@ -130,6 +139,7 @@ renderer/
   suite/           Shared by Noon Sheets, Noon Slides and the PDF programs: window shell, File menu, Options, files, extra icons
   sheets/          Noon Sheets: formula engine (engine.js), workbook model, grid, xlsx/csv/xls, charts, app
   slides/          Noon Slides: presentation model and themes, pptx/ppt, editor, slide show, app
+build/linux/        .deb install/remove scripts: one launcher, icon and command per program
 build/installer.nsh  Installer page for choosing programs, shortcuts, file types and the default PDF program
 tools/             make-notices.py (THIRD-PARTY-NOTICES.txt + renderer/notices.js), make-digit-font.py, licence texts
 test/              Headless smoke tests (Electron + Xvfb)

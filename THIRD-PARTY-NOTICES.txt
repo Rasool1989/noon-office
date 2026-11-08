@@ -110,11 +110,11 @@ COMPONENTS
    https://github.com/notofonts/arabic
 
 13. Electron 33.4.11
-   Used for: Desktop application runtime (Windows app only) (Windows app)
+   Used for: Desktop application runtime (desktop apps only) (Windows and Linux apps)
    Licence:  MIT License
    Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc.
    https://www.electronjs.org
-   Note: The Windows installer also places LICENSE.electron.txt and LICENSES.chromium.html in the installation folder.
+   Note: The desktop packages also place LICENSE.electron.txt and LICENSES.chromium.html in the installation folder.
    Includes Chromium and its components — BSD-3-Clause and others — See LICENSES.chromium.html in the Noon Office installation folder
 
 ==============================================================================

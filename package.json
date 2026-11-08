@@ -5,11 +5,13 @@
   "description": "Noon Office: Noon Writer, Noon Sheets, Noon Slides, Noon PDF Reader and Noon PDF Editor with full Arabic support",
   "main": "main.js",
   "author": "Eng Rasool",
+  "homepage": "mailto:eng.rasool1989@gmail.com",
   "license": "GPL-3.0-or-later",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis zip",
-    "pack": "electron-builder --win dir"
+    "pack": "electron-builder --win dir",
+    "dist:linux": "electron-builder --linux AppImage deb tar.gz"
   },
   "devDependencies": {
     "electron": "^33.2.1",
@@ -33,7 +35,29 @@
         "nsis",
         "zip"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "build/icon.ico",
+          "to": "icons/writer.ico"
+        },
+        {
+          "from": "build/sheets.ico",
+          "to": "icons/sheets.ico"
+        },
+        {
+          "from": "build/slides.ico",
+          "to": "icons/slides.ico"
+        },
+        {
+          "from": "build/pdfreader.ico",
+          "to": "icons/pdfreader.ico"
+        },
+        {
+          "from": "build/pdfeditor.ico",
+          "to": "icons/pdfeditor.ico"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -46,28 +70,6 @@
       "uninstallDisplayName": "Noon Office"
     },
     "publish": null,
-    "extraResources": [
-      {
-        "from": "build/icon.ico",
-        "to": "icons/writer.ico"
-      },
-      {
-        "from": "build/sheets.ico",
-        "to": "icons/sheets.ico"
-      },
-      {
-        "from": "build/slides.ico",
-        "to": "icons/slides.ico"
-      },
-      {
-        "from": "build/pdfreader.ico",
-        "to": "icons/pdfreader.ico"
-      },
-      {
-        "from": "build/pdfeditor.ico",
-        "to": "icons/pdfeditor.ico"
-      }
-    ],
     "extraFiles": [
       {
         "from": "THIRD-PARTY-NOTICES.txt",
@@ -78,6 +80,71 @@
         "to": "LICENSE.txt"
       }
     ],
-    "copyright": "Copyright © 2026 Eng Rasool"
+    "copyright": "Copyright © 2026 Eng Rasool",
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "tar.gz"
+      ],
+      "icon": "build/icon.png",
+      "executableName": "noon-office",
+      "category": "Office",
+      "synopsis": "Arabic-first office suite: documents, spreadsheets, presentations and PDF",
+      "description": "Noon Office is a free, Arabic-first office suite with five programs: Noon Writer (documents), Noon Sheets (spreadsheets), Noon Slides (presentations), Noon PDF Reader and Noon PDF Editor. It opens and saves .docx, .xlsx, .pptx and .pdf files.",
+      "maintainer": "Eng Rasool <eng.rasool1989@gmail.com>",
+      "vendor": "Eng Rasool",
+      "artifactName": "Noon-Office-${version}-linux-${arch}.${ext}",
+      "desktop": {
+        "Name": "Noon Office",
+        "GenericName": "Office Suite",
+        "Comment": "Documents, spreadsheets, presentations and PDF with full Arabic support",
+        "Keywords": "office;word;document;spreadsheet;presentation;pdf;arabic;",
+        "StartupWMClass": "Noon Office",
+        "MimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document;application/msword;application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel;text/csv;application/vnd.openxmlformats-officedocument.presentationml.presentation;application/vnd.ms-powerpoint;application/pdf;"
+      },
+      "extraResources": [
+        {
+          "from": "build/icon.png",
+          "to": "icons/writer.png"
+        },
+        {
+          "from": "build/sheets.png",
+          "to": "icons/sheets.png"
+        },
+        {
+          "from": "build/slides.png",
+          "to": "icons/slides.png"
+        },
+        {
+          "from": "build/pdfreader.png",
+          "to": "icons/pdfreader.png"
+        },
+        {
+          "from": "build/pdfeditor.png",
+          "to": "icons/pdfeditor.png"
+        }
+      ]
+    },
+    "deb": {
+      "afterInstall": "build/linux/after-install.sh",
+      "afterRemove": "build/linux/after-remove.sh",
+      "recommends": [
+        "fonts-noto-core",
+        "fonts-crosextra-carlito",
+        "fonts-crosextra-caladea",
+        "fonts-liberation2"
+      ],
+      "packageName": "noon-office",
+      "desktop": {
+        "Name": "Noon Office",
+        "GenericName": "Office Suite",
+        "Comment": "Documents, spreadsheets, presentations and PDF with full Arabic support",
+        "Keywords": "office;word;document;spreadsheet;presentation;pdf;arabic;",
+        "StartupWMClass": "Noon Office",
+        "NoDisplay": "true"
+      },
+      "packageCategory": "editors"
+    }
   }
 }

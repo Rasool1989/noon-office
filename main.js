@@ -92,8 +92,8 @@ function createWindow(openPath, kind) {
     title: A.title,
     backgroundColor: A.bg,
     icon: path.join(__dirname, 'build', A.icon),
-    titleBarStyle: 'hidden',
-    titleBarOverlay: { color: A.bg, symbolColor: '#ffffff', height: 40 },
+    // Windows: Noon draws the title bar (window buttons overlaid on it); Linux: the desktop's own title bar
+    ...(process.platform === 'linux' ? {} : { titleBarStyle: 'hidden', titleBarOverlay: { color: A.bg, symbolColor: '#ffffff', height: 40 } }),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -299,7 +299,10 @@ const run = (cmd, args, opts = {}) => new Promise((resolve) => execFile(cmd, arg
 const findSoffice = () => {
   const c = process.platform === 'win32'
     ? [path.join(process.env.ProgramFiles || 'C:\\Program Files', 'LibreOffice', 'program', 'soffice.exe'), path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'LibreOffice', 'program', 'soffice.exe')]
-    : ['/usr/bin/soffice', '/usr/local/bin/soffice', '/Applications/LibreOffice.app/Contents/MacOS/soffice'];
+    : ['/usr/bin/soffice', '/usr/bin/libreoffice', '/usr/local/bin/soffice', '/usr/lib/libreoffice/program/soffice', '/snap/bin/libreoffice',
+      ...(() => { try { return fs.readdirSync('/opt').filter(d => /^libreoffice/i.test(d)).map(d => path.join('/opt', d, 'program', 'soffice')); } catch { return []; } })(),
+      ...String(process.env.PATH || '').split(path.delimiter).filter(Boolean).flatMap(d => [path.join(d, 'soffice'), path.join(d, 'libreoffice')]),
+      '/Applications/LibreOffice.app/Contents/MacOS/soffice'];
   return c.find(p => { try { return fs.existsSync(p); } catch { return false; } });
 };
 // Office formats: target extension → [Office program, SaveAs format number, LibreOffice filter]
@@ -328,7 +331,7 @@ async function convertWithWord(input, output, to) {
 async function convertWithLibreOffice(input, output, to) {
   const so = findSoffice(); if (!so) return false;
   const dir = path.dirname(output);
-  const profile = 'file:///' + path.join(os.tmpdir(), 'noonwriter-lo-profile').replace(/\\/g, '/');
+  const profile = require('url').pathToFileURL(path.join(os.tmpdir(), 'noonwriter-lo-profile')).href;
   const r = await run(so, ['-env:UserInstallation=' + profile, '--headless', '--convert-to', CONV[to][2], '--outdir', dir, input]);
   const produced = path.join(dir, path.basename(input, path.extname(input)) + '.' + to);
   if (r.ok && fs.existsSync(produced)) { if (produced !== output) fs.renameSync(produced, output); return true; }
@@ -392,7 +395,19 @@ ipcMain.handle('print:properties', async (_e, name) => {
   const { spawn } = require('child_process');
   try { spawn('rundll32.exe', ['printui.dll,PrintUIEntry', '/e', '/n', name], { detached: true, stdio: 'ignore' }).unref(); return true; } catch { return false; }
 });
-ipcMain.handle('print:settings', () => { shell.openExternal(process.platform === 'win32' ? 'ms-settings:printers' : 'about:blank'); return true; });
+ipcMain.handle('print:settings', () => {
+  if (process.platform === 'win32') { shell.openExternal('ms-settings:printers'); return true; }
+  if (process.platform === 'linux') {
+    // the desktop's printer settings, or the CUPS page every Linux printing setup has
+    const tools = [['system-config-printer', []], ['gnome-control-center', ['printers']], ['kcmshell6', ['kcm_printer_manager']], ['kcmshell5', ['kcm_printer_manager']]];
+    const dirs = String(process.env.PATH || '/usr/bin').split(path.delimiter);
+    const t = tools.find(([c]) => dirs.some(d => fs.existsSync(path.join(d, c))));
+    if (t) { try { require('child_process').spawn(t[0], t[1], { detached: true, stdio: 'ignore' }).unref(); return true; } catch {} }
+    shell.openExternal('http://localhost:631/printers/');
+    return true;
+  }
+  return false;
+});
 ipcMain.handle('app:lang', (_e, l) => { uiLang = l === 'ar' ? 'ar' : 'en'; return true; });
 
 ipcMain.handle('print:run', async (e, opts) => {
@@ -434,7 +449,22 @@ const FONT_FILES = {
   'georgia': ['georgia.ttf', 'georgiab.ttf', 'georgiai.ttf', 'georgiaz.ttf'],
   'verdana': ['verdana.ttf', 'verdanab.ttf', 'verdanai.ttf', 'verdanaz.ttf'],
 };
+// Linux: the installed font or its metric-compatible twin (same widths, so pages break the same way)
+const LINUX_TWINS = { 'calibri': 'Carlito', 'cambria': 'Caladea', 'arial': 'Liberation Sans', 'times new roman': 'Liberation Serif', 'courier new': 'Liberation Mono', 'segoe ui': 'Noto Sans', 'simplified arabic': 'Noto Naskh Arabic', 'traditional arabic': 'Noto Naskh Arabic', 'arabic typesetting': 'Noto Naskh Arabic', 'sakkal majalla': 'Noto Naskh Arabic' };
+const linuxFontFile = (family, bold, italic) => {
+  const fam = String(family || '').trim();
+  if (!fam) return null;
+  for (const name of [fam, LINUX_TWINS[fam.toLowerCase()]].filter(Boolean)) {
+    try {
+      const out = require('child_process').execFileSync('fc-match', ['-f', '%{file}\n%{family}', `${name}:weight=${bold ? 200 : 80}:slant=${italic ? 100 : 0}`], { encoding: 'utf8', timeout: 5000 });
+      const [file, families] = out.split('\n');
+      if (file && /\.(ttf|otf)$/i.test(file) && families.toLowerCase().split(',').includes(name.toLowerCase()) && fs.existsSync(file)) return fs.readFileSync(file);
+    } catch {}
+  }
+  return null;
+};
 ipcMain.handle('font:file', (_e, family, bold, italic) => {
+  if (process.platform === 'linux') return linuxFontFile(family, bold, italic);
   const list = FONT_FILES[String(family || '').toLowerCase()];
   if (!list) return null;
   const name = list[(bold ? 1 : 0) + (italic ? 2 : 0)];
