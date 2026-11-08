@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" data-app="pdf">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https: http: file:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; font-src 'self' data: blob:; frame-src 'self' blob: data:; connect-src 'self' data: blob:; media-src 'self' data: blob:">
+<title>Noon PDF</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../digits.css">
+<link rel="stylesheet" href="../suite/suite.css">
+<link rel="stylesheet" href="pdf.css">
+<link rel="stylesheet" href="../noon-ui.css">
+</head>
+<body>
+<div id="titlebar">
+  <div class="tb-left">
+    <span class="app-ico" id="app-ico" data-notr></span>
+    <div id="qat">
+      <button class="qbtn" data-cmd="save" data-icon="save" title="Save (Ctrl+S)"></button>
+      <button class="qbtn ed-only" data-cmd="undo" data-icon="undo" title="Undo (Ctrl+Z)"></button>
+      <button class="qbtn ed-only" data-cmd="redo" data-icon="redo" title="Redo (Ctrl+Y)"></button>
+      <button class="qbtn" data-cmd="quickPrint" data-icon="quickPrint" title="Print (Ctrl+P)"></button>
+    </div>
+  </div>
+  <div id="doc-title">Noon PDF</div>
+</div>
+
+<div id="tabstrip">
+  <button id="file-tab" data-cmd="backstage">File</button>
+  <button class="tab active" data-tab="home">Home</button>
+  <button class="tab ed-only" data-tab="edit">Edit</button>
+  <button class="tab ed-only" data-tab="comment">Comment</button>
+  <button class="tab ed-only" data-tab="pages">Pages</button>
+  <button class="tab" data-tab="view">View</button>
+  <div class="tab-spacer"></div>
+  <button id="ribbon-min" class="mini-btn" data-cmd="toggleRibbon" title="Minimize the Ribbon (Ctrl+F1)"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 6l3-3 3 3" fill="none" stroke="#333" stroke-width="1.4"/></svg></button>
+  <button class="mini-btn" data-cmd="help" title="Help (F1)"><span data-icon="help" data-size="16"></span></button>
+</div>
+
+<div id="ribbon">
+  <!-- ========== HOME ========== -->
+  <div class="panel active" data-panel="home">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="open" data-icon="open" data-size="32" title="Open a PDF (Ctrl+O)"><span class="lbl">Open</span></button>
+        <button class="rb big" data-cmd="print" data-icon="print" data-size="32" title="Print (Ctrl+P)"><span class="lbl">Print</span></button>
+      </div>
+      <div class="glabel">File</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big tool" data-cmd="tool:select" data-tool="select" data-icon="selectTool" data-size="32" title="Select text and objects (V)"><span class="lbl">Select</span></button>
+        <button class="rb big tool" data-cmd="tool:hand" data-tool="hand" data-icon="handTool" data-size="32" title="Hand: drag to scroll (H, or hold Space)"><span class="lbl">Hand</span></button>
+      </div>
+      <div class="glabel">Tools</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row">
+            <button class="rb icon" data-cmd="prevPage" data-icon="prevPage" title="Previous Page (Page Up)"></button>
+            <input id="pg-input" class="pg-input" value="1" title="Go to page" data-notr><span class="pg-of" id="pg-of" data-notr>/ 1</span>
+            <button class="rb icon" data-cmd="nextPage" data-icon="nextPage" title="Next Page (Page Down)"></button>
+          </div>
+          <div class="row">
+            <button class="rb icon" data-cmd="zoomOut" title="Zoom Out (Ctrl+-)"><b>−</b></button>
+            <div class="combo zoom-combo" title="Zoom"><input id="zoom-input" value="100%" spellcheck="false" data-notr><button class="cbtn" data-menu="zoomMenu"><span class="caret"></span></button></div>
+            <button class="rb icon" data-cmd="zoomIn" title="Zoom In (Ctrl+=)"><b>+</b></button>
+          </div>
+        </div>
+        <button class="rb big" data-cmd="fitPage" data-icon="fitPage" data-size="32" title="Fit the whole page in the window"><span class="lbl">Fit<br>Page</span></button>
+        <button class="rb big" data-cmd="fitWidth" data-icon="fitWidth" data-size="32" title="Fit the page width to the window"><span class="lbl">Fit<br>Width</span></button>
+      </div>
+      <div class="glabel">Navigate &amp; Zoom</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack">
+          <button class="rb small" data-cmd="rotateViewLeft" data-icon="rotateLeft" title="Rotate the view counter-clockwise"><span class="lbl">Rotate Left</span></button>
+          <button class="rb small" data-cmd="rotateViewRight" data-icon="rotateRight" title="Rotate the view clockwise"><span class="lbl">Rotate Right</span></button>
+          <button class="rb small" data-cmd="find" data-icon="find" title="Find (Ctrl+F)"><span class="lbl">Find</span></button>
+        </div>
+      </div>
+      <div class="glabel">View</div>
+    </div>
+    <div class="group rd-only">
+      <div class="gbody">
+        <button class="rb big" data-cmd="openInEditor" data-icon="editInEditor" data-size="32" title="Open this PDF in Noon PDF Editor to change it"><span class="lbl">Edit<br>PDF</span></button>
+        <button class="rb big" data-cmd="tool:highlight" data-tool="highlight" data-icon="highlight" data-size="32" title="Highlight text, then save a copy"><span class="lbl">Highlight</span></button>
+      </div>
+      <div class="glabel">Edit</div>
+    </div>
+    <div class="group ed-only">
+      <div class="gbody">
+        <button class="rb big tool" data-cmd="tool:editText" data-tool="editText" data-icon="editText" data-size="32" title="Edit the PDF's own text: click a line"><span class="lbl">Edit<br>Text</span></button>
+        <button class="rb big tool" data-cmd="tool:text" data-tool="text" data-icon="addText" data-size="32" title="Add text: click on the page"><span class="lbl">Add<br>Text</span></button>
+        <button class="rb big" data-cmd="addImage" data-icon="picture" data-size="32" title="Add a picture"><span class="lbl">Picture</span></button>
+        <button class="rb big" data-cmd="signature" data-icon="signature" data-size="32" title="Add a signature: draw, type or use a picture"><span class="lbl">Sign</span></button>
+      </div>
+      <div class="glabel">Edit</div>
+    </div>
+  </div>
+
+  <!-- ========== EDIT ========== -->
+  <div class="panel ed-only" data-panel="edit">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big tool" data-cmd="tool:editText" data-tool="editText" data-icon="editText" data-size="32" title="Edit the PDF's own text: click a line"><span class="lbl">Edit<br>Text</span></button>
+        <button class="rb big tool" data-cmd="tool:text" data-tool="text" data-icon="addText" data-size="32" title="Add text: click on the page"><span class="lbl">Add<br>Text</span></button>
+        <button class="rb big" data-cmd="addImage" data-icon="picture" data-size="32" title="Add a picture"><span class="lbl">Picture</span></button>
+        <button class="rb big" data-cmd="signature" data-icon="signature" data-size="32" title="Add a signature: draw, type or use a picture"><span class="lbl">Sign</span></button>
+        <div class="stack">
+          <button class="rb small tool" data-cmd="tool:whiteout" data-tool="whiteout" data-icon="whiteout" title="Whiteout: cover part of the page"><span class="lbl">Whiteout</span></button>
+          <button class="rb small" data-cmd="dateStamp" data-icon="stamp" title="Add today's date"><span class="lbl">Date</span></button>
+          <button class="rb small" data-cmd="deleteObj" data-icon="close" title="Delete the selected item (Delete)"><span class="lbl">Delete</span></button>
+        </div>
+      </div>
+      <div class="glabel">Content</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row">
+            <div class="combo font-combo" title="Font"><input id="f-family" spellcheck="false" value="Arial" data-notr><button class="cbtn" data-menu="fontMenu"><span class="caret"></span></button></div>
+            <div class="combo size-combo" title="Font Size"><input id="f-size" spellcheck="false" value="12" data-notr><button class="cbtn" data-menu="sizeMenu"><span class="caret"></span></button></div>
+          </div>
+          <div class="row">
+            <div class="cluster">
+              <button class="rb icon" data-cmd="fmt:bold" data-icon="bold" title="Bold (Ctrl+B)"></button>
+              <button class="rb icon" data-cmd="fmt:italic" data-icon="italic" title="Italic (Ctrl+I)"></button>
+              <button class="rb icon" data-cmd="fmt:underline" data-icon="underline" title="Underline (Ctrl+U)"></button>
+              <button class="rb icon has-menu" data-menu="textColorMenu" data-icon="fontColor" title="Font Color"><span class="caret"></span></button>
+            </div>
+            <div class="cluster">
+              <button class="rb icon" data-cmd="fmt:alignLeft" data-icon="alignLeft" title="Align Left"></button>
+              <button class="rb icon" data-cmd="fmt:alignCenter" data-icon="alignCenter" title="Center"></button>
+              <button class="rb icon" data-cmd="fmt:alignRight" data-icon="alignRight" title="Align Right"></button>
+              <button class="rb icon" data-cmd="fmt:rtl" data-icon="rtlPara" title="Right-to-Left"></button>
+              <button class="rb icon" data-cmd="fmt:ltr" data-icon="ltrPara" title="Left-to-Right"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="glabel">Font</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="fillForms" data-icon="formFill" data-size="32" title="Show the form fields to fill in"><span class="lbl">Fill<br>Forms</span></button>
+      </div>
+      <div class="glabel">Forms</div>
+    </div>
+  </div>
+
+  <!-- ========== COMMENT ========== -->
+  <div class="panel ed-only" data-panel="comment">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big tool" data-cmd="tool:highlight" data-tool="highlight" data-icon="highlight" data-size="32" title="Highlight: select text"><span class="lbl">Highlight</span></button>
+        <div class="stack">
+          <button class="rb small tool" data-cmd="tool:underline" data-tool="underline" data-icon="underlineTxt" title="Underline text"><span class="lbl">Underline</span></button>
+          <button class="rb small tool" data-cmd="tool:strike" data-tool="strike" data-icon="strikeTxt" title="Strike through text"><span class="lbl">Strikethrough</span></button>
+          <button class="rb small tool" data-cmd="tool:note" data-tool="note" data-icon="note" title="Sticky note"><span class="lbl">Note</span></button>
+        </div>
+      </div>
+      <div class="glabel">Text Markup</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big tool" data-cmd="tool:ink" data-tool="ink" data-icon="inkPen" data-size="32" title="Draw freehand"><span class="lbl">Pen</span></button>
+        <div class="stack">
+          <button class="rb small tool" data-cmd="tool:rect" data-tool="rect" data-icon="rectShape" title="Rectangle"><span class="lbl">Rectangle</span></button>
+          <button class="rb small tool" data-cmd="tool:ellipse" data-tool="ellipse" data-icon="ellipseShape" title="Oval"><span class="lbl">Oval</span></button>
+          <button class="rb small tool" data-cmd="tool:line" data-tool="line" data-icon="lineShape" title="Line"><span class="lbl">Line</span></button>
+        </div>
+        <div class="stack">
+          <button class="rb small tool" data-cmd="tool:arrow" data-tool="arrow" data-icon="arrowShape" title="Arrow"><span class="lbl">Arrow</span></button>
+        </div>
+      </div>
+      <div class="glabel">Drawing</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack">
+          <button class="rb small has-menu" data-menu="strokeColorMenu" data-icon="shapeOutline" title="Colour of lines, highlights and notes"><span class="lbl">Colour <span class="caret"></span></span></button>
+          <button class="rb small has-menu" data-menu="fillColorMenu" data-icon="shapeFill" title="Fill of rectangles and ovals"><span class="lbl">Fill <span class="caret"></span></span></button>
+          <button class="rb small has-menu" data-menu="widthMenu" data-icon="lineSpacing" title="Line thickness"><span class="lbl">Thickness <span class="caret"></span></span></button>
+        </div>
+      </div>
+      <div class="glabel">Style</div>
+    </div>
+  </div>
+
+  <!-- ========== PAGES ========== -->
+  <div class="panel ed-only" data-panel="pages">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="pageRotateLeft" data-icon="rotateLeft" data-size="32" title="Rotate the selected pages counter-clockwise"><span class="lbl">Rotate<br>Left</span></button>
+        <button class="rb big" data-cmd="pageRotateRight" data-icon="rotateRight" data-size="32" title="Rotate the selected pages clockwise"><span class="lbl">Rotate<br>Right</span></button>
+        <button class="rb big" data-cmd="pageDelete" data-icon="deletePage" data-size="32" title="Delete the selected pages"><span class="lbl">Delete</span></button>
+      </div>
+      <div class="glabel">Pages</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="pageInsertBlank" data-icon="insertPage" data-size="32" title="Insert a blank page after the current page"><span class="lbl">Blank<br>Page</span></button>
+        <button class="rb big" data-cmd="pageInsertFile" data-icon="mergePdf" data-size="32" title="Insert the pages of another PDF (merge)"><span class="lbl">Insert<br>from File</span></button>
+        <div class="stack">
+          <button class="rb small" data-cmd="pageMoveUp" data-icon="prevPage" title="Move the selected pages up"><span class="lbl">Move Up</span></button>
+          <button class="rb small" data-cmd="pageMoveDown" data-icon="nextPage" title="Move the selected pages down"><span class="lbl">Move Down</span></button>
+        </div>
+      </div>
+      <div class="glabel">Insert &amp; Arrange</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="pageExtract" data-icon="extractPage" data-size="32" title="Save the selected pages as a new PDF"><span class="lbl">Extract</span></button>
+        <button class="rb big" data-cmd="pageSplit" data-icon="splitPdf" data-size="32" title="Split this PDF into several files"><span class="lbl">Split</span></button>
+      </div>
+      <div class="glabel">Split</div>
+    </div>
+  </div>
+
+  <!-- ========== VIEW ========== -->
+  <div class="panel" data-panel="view">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="paneThumbs" data-icon="thumbnails" data-size="32" title="Page thumbnails"><span class="lbl">Pages</span></button>
+        <button class="rb big" data-cmd="paneOutline" data-icon="bookmarks" data-size="32" title="Bookmarks"><span class="lbl">Bookmarks</span></button>
+      </div>
+      <div class="glabel">Show</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="layoutSingle" data-icon="onePage" data-size="32" title="One page at a time, scrolling"><span class="lbl">One<br>Page</span></button>
+        <button class="rb big" data-cmd="layoutTwo" data-icon="twoPagesView" data-size="32" title="Two pages side by side"><span class="lbl">Two<br>Pages</span></button>
+        <button class="rb big" data-cmd="nightMode" data-icon="nightMode" data-size="32" title="Night reading: light text on dark pages"><span class="lbl">Night<br>Mode</span></button>
+        <button class="rb big" data-cmd="presentMode" data-icon="presentMode" data-size="32" title="Full screen, one page at a time (F5)"><span class="lbl">Full<br>Screen</span></button>
+      </div>
+      <div class="glabel">Page Display</div>
+    </div>
+  </div>
+</div>
+
+<div id="main">
+  <aside id="pane" data-notr>
+    <div class="pane-tabs"><button class="pane-tab active" data-pane="thumbs" data-icon="thumbnails" title="Pages"></button><button class="pane-tab" data-pane="outline" data-icon="bookmarks" title="Bookmarks"></button></div>
+    <div id="thumbs" class="pane-body"></div>
+    <div id="outline" class="pane-body" hidden></div>
+  </aside>
+  <div id="viewer" tabindex="-1">
+    <div id="findbar" hidden><input id="find-input" placeholder="Find in document" spellcheck="false"><span id="find-count" data-notr></span><button class="btn" id="find-prev" title="Previous">▲</button><button class="btn" id="find-next" title="Next">▼</button><label class="chk"><input type="checkbox" id="find-case"> <span>Match case</span></label><button class="btn" id="find-close" title="Close">✕</button></div>
+    <div id="pages" data-notr></div>
+    <div id="dropzone" hidden><div>Drop a PDF file here</div></div>
+  </div>
+</div>
+
+<div id="statusbar">
+  <div class="sb-left">
+    <span class="sb-item" id="sb-page" data-notr></span>
+    <span class="sb-item" id="sb-tool"></span>
+    <span class="sb-item" id="sb-msg"></span>
+  </div>
+  <div class="sb-right">
+    <button class="sb-item" id="sb-zoom" data-menu="zoomMenu" title="Zoom level" data-notr>100%</button>
+    <button class="zbtn" data-cmd="zoomOut" title="Zoom Out">−</button>
+    <input type="range" id="zoom-slider" min="10" max="400" value="100" title="Zoom">
+    <button class="zbtn" data-cmd="zoomIn" title="Zoom In">+</button>
+    <button class="zbtn" data-cmd="fitWidth" title="Fit Width">⤢</button>
+  </div>
+</div>
+
+<div id="backstage" hidden>
+  <nav class="bs-nav">
+    <button class="bs-cmd" data-cmd="save"><span data-icon="save" data-size="16"></span>Save</button>
+    <button class="bs-cmd" data-cmd="saveAs"><span data-icon="save" data-size="16"></span>Save As</button>
+    <button class="bs-cmd" data-cmd="open"><span data-icon="open" data-size="16"></span>Open</button>
+    <button class="bs-cmd" data-cmd="closeDoc"><span data-icon="close" data-size="16"></span>Close</button>
+    <button class="bs-page" data-bs="info">Info</button>
+    <button class="bs-page" data-bs="recent">Recent</button>
+    <button class="bs-page" data-bs="new">New</button>
+    <button class="bs-page" data-bs="print">Print</button>
+    <button class="bs-page" data-bs="help">Help</button>
+    <button class="bs-cmd" data-cmd="options"><span data-icon="options" data-size="16"></span>Configurations</button>
+    <button class="bs-cmd" data-cmd="exit"><span data-icon="exit" data-size="16"></span>Exit</button>
+  </nav>
+  <section class="bs-content" id="bs-content"></section>
+</div>
+
+<div id="present" hidden data-notr><canvas id="present-canvas"></canvas><div id="present-bar"><button data-pr="prev">◀</button><span id="present-no"></span><button data-pr="next">▶</button><button data-pr="close">✕</button></div></div>
+<div id="menu-layer"></div>
+<div id="modal-layer"></div>
+<div id="print-root"></div>
+
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
+<script src="vendor/bidi.min.js"></script>
+<script src="../web-host.js"></script>
+<script src="../noon-ui.js"></script>
+<script src="../icons.js"></script>
+<script src="../suite/icons-suite.js"></script>
+<script src="icons-pdf.js"></script>
+<script src="../suite/base.js"></script>
+<script src="../ui.js"></script>
+<script src="../i18n.js"></script>
+<script src="../notices.js"></script>
+<script src="../suite/shell.js"></script>
+<script src="pdftext.js"></script>
+<script src="viewer.js"></script>
+<script src="editor.js"></script>
+<script src="save.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

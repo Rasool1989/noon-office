@@ -1,0 +1,83 @@
+{
+  "name": "noon-office",
+  "productName": "Noon Office",
+  "version": "2.0.0",
+  "description": "Noon Office: Noon Writer, Noon Sheets, Noon Slides, Noon PDF Reader and Noon PDF Editor with full Arabic support",
+  "main": "main.js",
+  "author": "Eng Rasool",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis zip",
+    "pack": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.noonoffice.app",
+    "productName": "Noon Office",
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "build/icon.png",
+      "build/sheets.png",
+      "build/slides.png",
+      "build/pdfreader.png",
+      "build/pdfeditor.png"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": false,
+      "shortcutName": "Noon Office",
+      "include": "build/installer.nsh",
+      "installerIcon": "build/icon.ico",
+      "uninstallDisplayName": "Noon Office"
+    },
+    "publish": null,
+    "extraResources": [
+      {
+        "from": "build/icon.ico",
+        "to": "icons/writer.ico"
+      },
+      {
+        "from": "build/sheets.ico",
+        "to": "icons/sheets.ico"
+      },
+      {
+        "from": "build/slides.ico",
+        "to": "icons/slides.ico"
+      },
+      {
+        "from": "build/pdfreader.ico",
+        "to": "icons/pdfreader.ico"
+      },
+      {
+        "from": "build/pdfeditor.ico",
+        "to": "icons/pdfeditor.ico"
+      }
+    ],
+    "extraFiles": [
+      {
+        "from": "THIRD-PARTY-NOTICES.txt",
+        "to": "THIRD-PARTY-NOTICES.txt"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE.txt"
+      }
+    ],
+    "copyright": "Copyright © 2026 Eng Rasool"
+  }
+}

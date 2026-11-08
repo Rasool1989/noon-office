@@ -1,0 +1,20 @@
+module.exports = async ({ js, wait, win, shot }) => {
+  const wc = win.webContents;
+  const log = (k, v) => console.log('T ' + k + ' = ' + JSON.stringify(v));
+  const mouse = async (type, x, y) => { wc.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 }); await wait(30); };
+  await js(`FW.setContent('<p>Hello</p>'); FW.editor.focus(); FW.placeCaret(FW.editor.firstChild.firstChild, 2); 0`);
+  wc.sendInputEvent({ type: 'keyDown', keyCode: 'Control' }); await wait(30);
+  wc.sendInputEvent({ type: 'keyDown', keyCode: 'Shift', modifiers: ['control'] }); await wait(30);
+  log('code', await js(`0`));
+  wc.sendInputEvent({ type: 'keyUp', keyCode: 'Shift', modifiers: ['control'] }); wc.sendInputEvent({ type: 'keyUp', keyCode: 'Control' }); await wait(100);
+  log('afterShift', await js(`FW.editor.firstChild.getAttribute('dir')`));
+  await js(`FW.setDirection('rtl'); 0`); log('setDir', await js(`FW.editor.firstChild.getAttribute('dir')`));
+  await js(`FW.drawTextbox(); 0`);
+  const r = await js(`(() => { const s = document.querySelector('.sheet').getBoundingClientRect(); return { x: s.left, y: s.top }; })()`);
+  await mouse('mouseDown', r.x + 200, r.y + 300); for (let i = 1; i <= 8; i++) await mouse('mouseMove', r.x + 200 + i * 30, r.y + 300 + i * 12); await mouse('mouseUp', r.x + 440, r.y + 396);
+  await wait(300);
+  await wc.insertText('Drawn box');
+  log('drawn', await js(`(() => { const t = FW.textboxes()[0]; return t && [t.dataset.x, t.dataset.y, t.style.width, t.style.height, t.innerText.trim()]; })()`));
+  await js(`FW.undo(); FW.undo(); 0`); await wait(200);
+  log('afterUndo', await js(`FW.textboxes().length`));
+};

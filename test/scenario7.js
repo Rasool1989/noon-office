@@ -1,0 +1,22 @@
+const fs = require('fs'); const path = require('path');
+module.exports = async ({ js, shot, wait, out, win }) => {
+  const wc = win.webContents;
+  const log = (k, v) => console.log('T ' + k + ' = ' + JSON.stringify(v));
+  const key = async (keyCode) => { wc.sendInputEvent({ type: 'keyDown', keyCode }); wc.sendInputEvent({ type: 'char', keyCode }); wc.sendInputEvent({ type: 'keyUp', keyCode }); await wait(40); };
+  await js(`FW.switchLanguage('ar'); FW.editor.focus(); 0`); await wait(300);
+  log('firstPara', await js(`FW.editor.innerHTML`));
+  await js(`FW.applyStyle('Heading1')`); await wc.insertText('التقرير السنوي'); await key('Return');
+  await wc.insertText('بسم الله الرحمن الرحيم. هذا مستند عربي مكتوب في Noon Writer، يدعم الكتابة من اليمين إلى اليسار بشكل كامل.'); await key('Return');
+  await js(`FW.toggleInline('bold')`); await wc.insertText('نص غامق'); await js(`FW.toggleInline('bold')`); await wc.insertText(' ونص عادي.'); await key('Return');
+  await js(`FW.insertTable(2, 3)`); await wc.insertText('الاسم'); await key('Tab'); await wc.insertText('العمر'); await key('Tab'); await wc.insertText('المدينة'); await key('Tab'); await wc.insertText('أحمد'); await key('Tab'); await wc.insertText('٣٠'); await key('Tab'); await wc.insertText('بغداد');
+  await js(`FW.placeCaret(FW.lastBlock(), 0, true); FW.list('ul')`); await wc.insertText('نقطة أولى'); await key('Return'); await wc.insertText('نقطة ثانية');
+  await js(`FW.page.pageBorder = { setting: 'box', sides: { top: { style: 'hearts', color: 'auto', width: 14 }, left: { style: 'hearts', color: 'auto', width: 14 }, bottom: { style: 'hearts', color: 'auto', width: 14 }, right: { style: 'hearts', color: 'auto', width: 14 } }, offsetFrom: 'page', space: { top: 24, left: 24, bottom: 24, right: 24 }, display: 'all' }; FW.page.pageNumbers = { enabled: true, where: 'footer', align: 'center', format: 'xofy', digits: 'hindi' }; FW.applyPageSetup(); 0`);
+  await wait(400);
+  log('dirs', await js(`[...FW.editor.querySelectorAll('h1,p,table,ul')].map(e => e.tagName + ':' + getComputedStyle(e).direction)`));
+  await js(`FW.workspace.scrollTop = 0; 0`);
+  await shot('60-arabic-doc');
+  await js(`FW.openBackstage('info')`); await wait(400); await shot('61-arabic-backstage');
+  await js(`FW.closeBackstage(); 0`);
+  const b64 = await js(`FW.toDocx().then(u8 => { let s=''; for (let i=0;i<u8.length;i++) s+=String.fromCharCode(u8[i]); return btoa(s); })`);
+  fs.writeFileSync(path.join(out, 'arabic.docx'), Buffer.from(b64, 'base64'));
+};

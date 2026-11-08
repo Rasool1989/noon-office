@@ -1,0 +1,34 @@
+/* Noon Office — shared look for Noon Sheets and Noon Slides (on top of the Noon Writer styles) */
+body.app-sheets { --brand: #17663f; --brand-2: #11542f; --hover-top: #e3f2e9; --hover-bot: #e3f2e9; --hover-border: #9fd3b4; --press-top: #c9e8d4; --press-bot: #c9e8d4; --press-border: #5fb381; }
+body.app-slides { --brand: #a8462a; --brand-2: #8d3820; --hover-top: #fbeae3; --hover-bot: #fbeae3; --hover-border: #e6b19c; --press-top: #f5d3c5; --press-bot: #f5d3c5; --press-border: #d4876a; }
+body.app-sheets.scheme-light, body.app-slides.scheme-light { --brand: #f4f6f5; --brand-2: #eceff0; }
+body.app-sheets.scheme-dark, body.app-slides.scheme-dark { --brand: #23292b; --brand-2: #1b2022; }
+body.app-sheets .tab.active { color: #11542f !important; }
+body.app-slides .tab.active { color: #8d3820 !important; }
+body.app-sheets .tab.contextual, body.app-slides .tab.contextual { color: #3b2a00 !important; }
+.opt-row { display: flex; align-items: center; gap: 8px; margin: 7px 0 7px 8px; }
+.opt-row > label:first-child { min-width: 150px; }
+.opt-sec { font-weight: 600; padding: 4px 6px; margin: 12px 0 6px; border-bottom: 1px solid #d3dbd9; }
+.opt-sec:first-child { margin-top: 0; }
+.opt-nav button { text-align: start; background: none; border: 1px solid transparent; padding: 6px 10px; border-radius: 6px; }
+#print-root { display: none; }
+@media print {
+  body > #print-root { display: block !important; }
+  body > *:not(#print-root) { display: none !important; }
+  .print-page { break-after: page; page-break-after: always; overflow: hidden; position: relative; box-shadow: none !important; margin: 0 !important; zoom: 1 !important; }
+  .print-page:last-child { break-after: auto; page-break-after: auto; }
+}
+.fld-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.fld-row > label:first-child { min-width: 110px; }
+.dlg .tabs { display: flex; gap: 2px; border-bottom: 1px solid #c9d3d1; margin-bottom: 10px; }
+.dlg .tabs button { border: 1px solid transparent; border-bottom: none; background: none; padding: 5px 12px; border-radius: 6px 6px 0 0; }
+.dlg .tabs button.active { background: #fff; border-color: #c9d3d1; margin-bottom: -1px; font-weight: 600; }
+.dlg .tabpage { min-height: 280px; }
+.list-box { border: 1px solid #b9c6c3; background: #fff; overflow: auto; }
+.list-box > div { padding: 3px 6px; cursor: default; white-space: nowrap; }
+.list-box > div.sel { background: var(--check-top, #fdecc0); }
+.list-box > div:hover { background: var(--hover-top); }
+.swatches { display: grid; grid-template-columns: repeat(10, 18px); gap: 3px; }
+.swatches button { width: 18px; height: 18px; border: 1px solid #aab; padding: 0; border-radius: 2px; }
+.swatches button.sel { outline: 2px solid #0f6b6f; outline-offset: 1px; }
+.border-grid { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; }

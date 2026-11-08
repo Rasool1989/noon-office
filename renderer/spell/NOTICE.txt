@@ -1,0 +1,13 @@
+Noon Writer — Arabic spelling checker components
+
+hunspell-glue.js, hunspell.wasm
+  Hunspell spell checker (https://hunspell.github.io), compiled to WebAssembly by the
+  hunspell-wasm project. Hunspell is tri-licensed under MPL 1.1 / LGPL 2.1 / GPL 2;
+  Noon uses it under the GNU Lesser General Public License 2.1 (see LICENSE-LGPL-2.1.txt).
+  The files are unmodified apart from two lines that let them run as a classic worker.
+
+ar.aff, ar.dic.gz
+  Ayaspell Arabic dictionary (http://ayaspell.sourceforge.net), as packaged in the
+  LibreOffice dictionaries repository (README-ar-dictionary.txt). Tri-licensed
+  GPL 2.0 / LGPL 2.1 / MPL 1.1; Noon uses it under the LGPL 2.1 and distributes it
+  unmodified (gzip-compressed).

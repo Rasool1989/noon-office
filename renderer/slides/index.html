@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" data-app="slides">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob: https: http: file:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; frame-src 'self' blob: data:; connect-src 'self' data: blob:; media-src 'self' data: blob:">
+<title>Presentation1 - Noon Slides</title>
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="../digits.css">
+<link rel="stylesheet" href="../suite/suite.css">
+<link rel="stylesheet" href="slides.css">
+<link rel="stylesheet" href="../noon-ui.css">
+</head>
+<body>
+<div id="titlebar">
+  <div class="tb-left">
+    <span class="app-ico" data-icon="slidesIcon" data-size="16"></span>
+    <div id="qat">
+      <button class="qbtn" data-cmd="save" data-icon="save" title="Save (Ctrl+S)"></button>
+      <button class="qbtn" data-cmd="undo" data-icon="undo" title="Undo (Ctrl+Z)"></button>
+      <button class="qbtn" data-cmd="redo" data-icon="redo" title="Redo (Ctrl+Y)"></button>
+      <button class="qbtn" data-cmd="showStart" data-icon="slideShow" title="Start From Beginning (F5)"></button>
+    </div>
+  </div>
+  <div id="doc-title">Presentation1 - Noon Slides</div>
+</div>
+
+<div id="tabstrip">
+  <button id="file-tab" data-cmd="backstage">File</button>
+  <button class="tab active" data-tab="home">Home</button>
+  <button class="tab" data-tab="insert">Insert</button>
+  <button class="tab" data-tab="design">Design</button>
+  <button class="tab" data-tab="transitions">Transitions</button>
+  <button class="tab" data-tab="animations">Animations</button>
+  <button class="tab" data-tab="show">Slide Show</button>
+  <button class="tab" data-tab="view">View</button>
+  <button class="tab contextual" data-tab="format" hidden title="Drawing Tools">Format</button>
+  <button class="tab contextual" data-tab="table" hidden title="Table Tools">Table</button>
+  <div class="tab-spacer"></div>
+  <button id="ribbon-min" class="mini-btn" data-cmd="toggleRibbon" title="Minimize the Ribbon (Ctrl+F1)"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 6l3-3 3 3" fill="none" stroke="#333" stroke-width="1.4"/></svg></button>
+  <button class="mini-btn" data-cmd="help" title="Help (F1)"><span data-icon="help" data-size="16"></span></button>
+</div>
+
+<div id="ribbon">
+  <!-- ================= HOME ================= -->
+  <div class="panel active" data-panel="home">
+    <div class="group">
+      <div class="gbody">
+        <div class="split big">
+          <button class="rb big" data-cmd="paste" data-icon="paste" data-size="32" title="Paste (Ctrl+V)"><span class="lbl">Paste</span></button>
+          <button class="rb big-arrow" data-menu="pasteMenu" data-label="Paste"><span class="caret"></span></button>
+        </div>
+        <div class="stack">
+          <button class="rb small" data-cmd="cut" data-icon="cut" title="Cut (Ctrl+X)"><span class="lbl">Cut</span></button>
+          <button class="rb small" data-cmd="copy" data-icon="copy" title="Copy (Ctrl+C)"><span class="lbl">Copy</span></button>
+          <button class="rb small" data-cmd="formatPainter" data-icon="formatPainter" title="Format Painter"><span class="lbl">Format Painter</span></button>
+        </div>
+      </div>
+      <div class="glabel">Clipboard</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="split big">
+          <button class="rb big" data-cmd="newSlide" data-icon="newSlide" data-size="32" title="New Slide (Ctrl+M)"><span class="lbl">New<br>Slide</span></button>
+          <button class="rb big-arrow" data-menu="newSlideMenu" data-label="New Slide"><span class="caret"></span></button>
+        </div>
+        <div class="stack">
+          <button class="rb small has-menu" data-menu="layoutMenu" data-icon="layout"><span class="lbl">Layout <span class="caret"></span></span></button>
+          <button class="rb small" data-cmd="resetSlide" data-icon="resetSlide"><span class="lbl">Reset</span></button>
+          <button class="rb small" data-cmd="deleteSlide" data-icon="deleteSlide"><span class="lbl">Delete</span></button>
+        </div>
+      </div>
+      <div class="glabel">Slides</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row">
+            <div class="combo font-combo" title="Font"><input id="font-name" spellcheck="false" value=""><button class="cbtn" data-menu="fontMenu"><span class="caret"></span></button></div>
+            <div class="combo size-combo" title="Font Size"><input id="font-size" spellcheck="false" value="18"><button class="cbtn" data-menu="sizeMenu"><span class="caret"></span></button></div>
+            <div class="cluster">
+              <button class="rb icon" data-cmd="growFont" data-icon="growFont" title="Increase Font Size (Ctrl+Shift+>)"></button>
+              <button class="rb icon" data-cmd="shrinkFont" data-icon="shrinkFont" title="Decrease Font Size (Ctrl+Shift+<)"></button>
+            </div>
+            <div class="cluster"><button class="rb icon" data-cmd="clearFormat" data-icon="clearFormat" title="Clear All Formatting"></button></div>
+          </div>
+          <div class="row">
+            <div class="cluster">
+              <button class="rb icon" data-cmd="bold" data-state="bold" data-icon="bold" title="Bold (Ctrl+B)"></button>
+              <button class="rb icon" data-cmd="italic" data-state="italic" data-icon="italic" title="Italic (Ctrl+I)"></button>
+              <button class="rb icon" data-cmd="underline" data-state="underline" data-icon="underline" title="Underline (Ctrl+U)"></button>
+              <button class="rb icon" data-cmd="strike" data-state="strikeThrough" data-icon="strike" title="Strikethrough"></button>
+            </div>
+            <div class="cluster"><button class="rb icon has-menu" data-menu="caseMenu" data-icon="changeCase" title="Change Case"><span class="caret"></span></button></div>
+            <div class="cluster">
+              <span class="split-sm"><button class="rb icon" data-cmd="fontColor" data-icon="fontColor" id="fc-btn" title="Font Color"></button><button class="rb arrow" data-menu="fontColorMenu"><span class="caret"></span></button></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="glabel">Font<button class="launcher" data-cmd="fontDialog" title="Font"></button></div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row">
+            <div class="cluster">
+              <button class="rb icon" data-cmd="bullets" data-icon="bullets" title="Bullets"></button>
+              <button class="rb icon" data-cmd="numbering" data-icon="numbering" title="Numbering"></button>
+            </div>
+            <div class="cluster">
+              <button class="rb icon" data-cmd="outdent" data-icon="outdent" title="Decrease List Level"></button>
+              <button class="rb icon" data-cmd="indent" data-icon="indent" title="Increase List Level"></button>
+            </div>
+            <div class="cluster"><button class="rb icon has-menu" data-menu="spacingMenu" data-icon="lineSpacing" title="Line Spacing"><span class="caret"></span></button></div>
+          </div>
+          <div class="row">
+            <div class="cluster">
+              <button class="rb icon" data-cmd="alignLeft" data-align="left" data-icon="alignLeft" title="Align Text Left"></button>
+              <button class="rb icon" data-cmd="alignCenter" data-align="center" data-icon="alignCenter" title="Center"></button>
+              <button class="rb icon" data-cmd="alignRight" data-align="right" data-icon="alignRight" title="Align Text Right"></button>
+              <button class="rb icon" data-cmd="justify" data-align="justify" data-icon="justify" title="Justify"></button>
+            </div>
+            <div class="cluster">
+              <button class="rb icon" data-cmd="ltr" data-dir="ltr" data-icon="ltrPara" title="Left-to-Right Text Direction"></button>
+              <button class="rb icon" data-cmd="rtl" data-dir="rtl" data-icon="rtlPara" title="Right-to-Left Text Direction"></button>
+            </div>
+            <div class="cluster"><button class="rb icon has-menu" data-menu="vAlignMenu" data-icon="valign" title="Align Text"><span class="caret"></span></button></div>
+          </div>
+        </div>
+      </div>
+      <div class="glabel">Paragraph</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-menu="shapesMenu" data-icon="shapes" data-size="32"><span class="lbl">Shapes<br><span class="caret"></span></span></button>
+        <button class="rb big" data-menu="arrangeMenu" data-icon="arrange" data-size="32"><span class="lbl">Arrange<br><span class="caret"></span></span></button>
+        <div class="stack">
+          <button class="rb small has-menu" data-menu="shapeFillMenu" data-icon="shapeFill"><span class="lbl">Shape Fill <span class="caret"></span></span></button>
+          <button class="rb small has-menu" data-menu="shapeOutlineMenu" data-icon="shapeOutline"><span class="lbl">Shape Outline <span class="caret"></span></span></button>
+          <button class="rb small has-menu" data-menu="quickStyleMenu" data-icon="shapeEffects"><span class="lbl">Quick Styles <span class="caret"></span></span></button>
+        </div>
+      </div>
+      <div class="glabel">Drawing</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack">
+          <button class="rb small" data-cmd="find" data-icon="find" title="Find (Ctrl+F)"><span class="lbl">Find</span></button>
+          <button class="rb small" data-cmd="replace" data-icon="replace" title="Replace (Ctrl+H)"><span class="lbl">Replace</span></button>
+          <button class="rb small" data-cmd="selectAll" data-icon="select" title="Select All (Ctrl+A)"><span class="lbl">Select All</span></button>
+        </div>
+      </div>
+      <div class="glabel">Editing</div>
+    </div>
+  </div>
+
+  <!-- ================= INSERT ================= -->
+  <div class="panel" data-panel="insert">
+    <div class="group">
+      <div class="gbody">
+        <div class="split big">
+          <button class="rb big" data-cmd="newSlide" data-icon="newSlide" data-size="32"><span class="lbl">New<br>Slide</span></button>
+          <button class="rb big-arrow" data-menu="newSlideMenu" data-label="New Slide"><span class="caret"></span></button>
+        </div>
+      </div>
+      <div class="glabel">Slides</div>
+    </div>
+    <div class="group">
+      <div class="gbody"><button class="rb big" data-menu="tableMenu" data-icon="table" data-size="32"><span class="lbl">Table<br><span class="caret"></span></span></button></div>
+      <div class="glabel">Tables</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="insertPicture" data-icon="picture" data-size="32"><span class="lbl">Picture</span></button>
+        <button class="rb big" data-menu="shapesMenu" data-icon="shapes" data-size="32"><span class="lbl">Shapes<br><span class="caret"></span></span></button>
+        <button class="rb big" data-cmd="insertChart" data-icon="chColumn" data-size="32" title="Insert a chart from a small table of numbers"><span class="lbl">Chart</span></button>
+      </div>
+      <div class="glabel">Illustrations</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="textBox" data-icon="textbox" data-size="32"><span class="lbl">Text<br>Box</span></button>
+        <button class="rb big" data-cmd="headerFooter" data-icon="headerFooter" data-size="32"><span class="lbl">Header<br>&amp; Footer</span></button>
+        <div class="stack">
+          <button class="rb small" data-cmd="dateTime" data-icon="dateTime2"><span class="lbl">Date &amp; Time</span></button>
+          <button class="rb small" data-cmd="slideNumber" data-icon="slideNumber"><span class="lbl">Slide Number</span></button>
+          <button class="rb small" data-cmd="symbol" data-icon="symbolOmega"><span class="lbl">Symbol</span></button>
+        </div>
+      </div>
+      <div class="glabel">Text</div>
+    </div>
+  </div>
+
+  <!-- ================= DESIGN ================= -->
+  <div class="panel" data-panel="design">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-menu="slideSizeMenu" data-icon="slideSize" data-size="32"><span class="lbl">Slide<br>Size <span class="caret"></span></span></button>
+        <button class="rb big" data-cmd="presRTL" data-state="presRTL" data-icon="sheetRTL" data-size="32" title="Arabic presentation: text and slide numbers read right to left"><span class="lbl">Right-to-Left<br>Presentation</span></button>
+      </div>
+      <div class="glabel">Page Setup</div>
+    </div>
+    <div class="group">
+      <div class="gbody"><div class="gallery theme-gallery" id="theme-gallery"></div></div>
+      <div class="glabel">Themes</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-menu="bgMenu" data-icon="background" data-size="32"><span class="lbl">Background<br>Styles <span class="caret"></span></span></button>
+        <div class="stack checks"><label class="chk"><input type="checkbox" id="hide-decor"> Hide Background Graphics</label></div>
+      </div>
+      <div class="glabel">Background</div>
+    </div>
+  </div>
+
+  <!-- ================= TRANSITIONS ================= -->
+  <div class="panel" data-panel="transitions">
+    <div class="group">
+      <div class="gbody"><button class="rb big" data-cmd="previewTransition" data-icon="preview" data-size="32"><span class="lbl">Preview</span></button></div>
+      <div class="glabel">Preview</div>
+    </div>
+    <div class="group">
+      <div class="gbody"><div class="gallery fx-gallery" id="trans-gallery"></div></div>
+      <div class="glabel">Transition to This Slide</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row"><label class="chk">Duration:</label> <input type="number" id="tr-dur" min="0.1" max="10" step="0.1" value="0.7" style="width:56px"></div>
+          <div class="row"><button class="rb small" data-cmd="transAll" data-icon="duplicate"><span class="lbl">Apply To All</span></button></div>
+        </div>
+        <div class="stack rows">
+          <div class="row"><label class="chk"><input type="checkbox" id="tr-click" checked> On Mouse Click</label></div>
+          <div class="row"><label class="chk"><input type="checkbox" id="tr-after"> After:</label> <input type="number" id="tr-after-s" min="0" step="1" value="5" style="width:56px"></div>
+        </div>
+      </div>
+      <div class="glabel">Timing</div>
+    </div>
+  </div>
+
+  <!-- ================= ANIMATIONS ================= -->
+  <div class="panel" data-panel="animations">
+    <div class="group">
+      <div class="gbody"><button class="rb big" data-cmd="previewAnim" data-icon="preview" data-size="32"><span class="lbl">Preview</span></button></div>
+      <div class="glabel">Preview</div>
+    </div>
+    <div class="group">
+      <div class="gbody"><div class="gallery fx-gallery" id="anim-gallery"></div></div>
+      <div class="glabel">Animation</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row"><label class="chk">Start:</label> <select id="an-start"><option value="click">On Click</option><option value="with">With Previous</option><option value="after">After Previous</option></select></div>
+          <div class="row"><label class="chk">Duration:</label> <input type="number" id="an-dur" min="0.1" max="10" step="0.1" value="0.5" style="width:56px"></div>
+          <div class="row"><label class="chk">Delay:</label> <input type="number" id="an-delay" min="0" max="60" step="0.25" value="0" style="width:56px"></div>
+        </div>
+        <div class="stack">
+          <button class="rb small" data-cmd="animEarlier"><span class="lbl">▲ Move Earlier</span></button>
+          <button class="rb small" data-cmd="animLater"><span class="lbl">▼ Move Later</span></button>
+          <button class="rb small" data-cmd="animPane" data-icon="animPane"><span class="lbl">Animation Order</span></button>
+        </div>
+      </div>
+      <div class="glabel">Timing</div>
+    </div>
+  </div>
+
+  <!-- ================= SLIDE SHOW ================= -->
+  <div class="panel" data-panel="show">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="showStart" data-icon="slideShow" data-size="32" title="F5"><span class="lbl">From<br>Beginning</span></button>
+        <button class="rb big" data-cmd="showCurrent" data-icon="slideShowCur" data-size="32" title="Shift+F5"><span class="lbl">From Current<br>Slide</span></button>
+      </div>
+      <div class="glabel">Start Slide Show</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="hideSlide" data-state="hiddenSlide" data-icon="hide" data-size="32"><span class="lbl">Hide<br>Slide</span></button>
+        <div class="stack checks">
+          <label class="chk"><input type="checkbox" id="show-loop"> Loop until Esc</label>
+          <label class="chk"><input type="checkbox" id="show-timings" checked> Use Timings</label>
+        </div>
+      </div>
+      <div class="glabel">Set Up</div>
+    </div>
+  </div>
+
+  <!-- ================= VIEW ================= -->
+  <div class="panel" data-panel="view">
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="viewNormal" data-icon="normalView" data-size="32"><span class="lbl">Normal</span></button>
+        <button class="rb big" data-cmd="viewSorter" data-icon="sorter" data-size="32"><span class="lbl">Slide<br>Sorter</span></button>
+        <button class="rb big" data-cmd="viewReading" data-icon="readingView" data-size="32"><span class="lbl">Reading<br>View</span></button>
+      </div>
+      <div class="glabel">Presentation Views</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack checks">
+          <label class="chk"><input type="checkbox" id="v-grid"> Gridlines</label>
+          <label class="chk"><input type="checkbox" id="v-notes" checked> Notes</label>
+          <label class="chk"><input type="checkbox" id="v-snap" checked> Snap to Center</label>
+        </div>
+      </div>
+      <div class="glabel">Show</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <button class="rb big" data-cmd="zoomDialog" data-icon="zoom" data-size="32"><span class="lbl">Zoom</span></button>
+        <button class="rb big" data-cmd="zoomFit" data-icon="pageWidth" data-size="32"><span class="lbl">Fit to<br>Window</span></button>
+      </div>
+      <div class="glabel">Zoom</div>
+    </div>
+    <div class="group">
+      <div class="gbody"><button class="rb big" data-cmd="new" data-icon="newWindow" data-size="32"><span class="lbl">New<br>Window</span></button></div>
+      <div class="glabel">Window</div>
+    </div>
+  </div>
+
+  <!-- ================= FORMAT (drawing tools) ================= -->
+  <div class="panel" data-panel="format">
+    <div class="group">
+      <div class="gbody"><button class="rb big" data-menu="shapesMenu" data-icon="shapes" data-size="32"><span class="lbl">Insert<br>Shapes <span class="caret"></span></span></button></div>
+      <div class="glabel">Insert Shapes</div>
+    </div>
+    <div class="group">
+      <div class="gbody"><div class="gallery" id="qs-gallery"></div>
+        <div class="stack">
+          <button class="rb small has-menu" data-menu="shapeFillMenu" data-icon="shapeFill"><span class="lbl">Shape Fill <span class="caret"></span></span></button>
+          <button class="rb small has-menu" data-menu="shapeOutlineMenu" data-icon="shapeOutline"><span class="lbl">Shape Outline <span class="caret"></span></span></button>
+          <button class="rb small has-menu" data-menu="outlineWidthMenu" data-icon="borders"><span class="lbl">Weight <span class="caret"></span></span></button>
+        </div>
+      </div>
+      <div class="glabel">Shape Styles</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack">
+          <button class="rb small" data-cmd="bringFront" data-icon="bringFwd"><span class="lbl">Bring to Front</span></button>
+          <button class="rb small" data-cmd="sendBack" data-icon="sendBack"><span class="lbl">Send to Back</span></button>
+          <button class="rb small has-menu" data-menu="alignMenu" data-icon="align"><span class="lbl">Align <span class="caret"></span></span></button>
+        </div>
+        <div class="stack">
+          <button class="rb small has-menu" data-menu="rotateMenu" data-icon="rotate"><span class="lbl">Rotate <span class="caret"></span></span></button>
+          <button class="rb small" data-cmd="deleteObj" data-icon="deleteTB"><span class="lbl">Delete</span></button>
+        </div>
+      </div>
+      <div class="glabel">Arrange</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack rows">
+          <div class="row"><label class="chk">Height:</label> <input type="number" id="obj-h" style="width:64px"> <span class="unit">px</span></div>
+          <div class="row"><label class="chk">Width:</label> <input type="number" id="obj-w" style="width:64px"> <span class="unit">px</span></div>
+        </div>
+      </div>
+      <div class="glabel">Size</div>
+    </div>
+  </div>
+
+  <!-- ================= TABLE TOOLS ================= -->
+  <div class="panel" data-panel="table">
+    <div class="group">
+      <div class="gbody"><div class="gallery" id="tstyle-gallery"></div></div>
+      <div class="glabel">Table Styles</div>
+    </div>
+    <div class="group">
+      <div class="gbody">
+        <div class="stack">
+          <button class="rb small" data-cmd="rowAbove" data-icon="insertRow"><span class="lbl">Insert Above</span></button>
+          <button class="rb small" data-cmd="rowBelow" data-icon="insertRow"><span class="lbl">Insert Below</span></button>
+          <button class="rb small" data-cmd="delRow" data-icon="deleteTable"><span class="lbl">Delete Row</span></button>
+        </div>
+        <div class="stack">
+          <button class="rb small" data-cmd="colLeft" data-icon="insertCol"><span class="lbl">Insert Left</span></button>
+          <button class="rb small" data-cmd="colRight" data-icon="insertCol"><span class="lbl">Insert Right</span></button>
+          <button class="rb small" data-cmd="delCol" data-icon="deleteTable"><span class="lbl">Delete Column</span></button>
+        </div>
+      </div>
+      <div class="glabel">Rows &amp; Columns</div>
+    </div>
+  </div>
+</div>
+
+<div id="main" class="slides-main">
+  <aside id="thumbs" tabindex="0" data-notr></aside>
+  <section id="center">
+    <div id="stage-wrap" tabindex="0">
+      <div id="stage"></div>
+      <div id="handles"></div>
+    </div>
+    <textarea id="notes" placeholder="Click to add notes" spellcheck="true"></textarea>
+  </section>
+  <div id="sorter" hidden data-notr></div>
+</div>
+
+<div id="statusbar">
+  <div class="sb-left">
+    <span class="sb-item" id="sb-slide">Slide 1 of 1</span>
+    <span class="sb-item" id="sb-theme" data-notr></span>
+    <span class="sb-item" id="sb-msg"></span>
+  </div>
+  <div class="sb-right">
+    <div class="sb-views">
+      <button class="sbv" data-cmd="viewNormal" data-icon="normalView" title="Normal"></button>
+      <button class="sbv" data-cmd="viewSorter" data-icon="sorter" title="Slide Sorter"></button>
+      <button class="sbv" data-cmd="viewReading" data-icon="readingView" title="Reading View"></button>
+      <button class="sbv" data-cmd="showCurrent" data-icon="slideShow" title="Slide Show"></button>
+    </div>
+    <button class="sb-item" id="sb-zoom" data-cmd="zoomDialog" title="Zoom level">100%</button>
+    <button class="zbtn" data-cmd="zoomOut" title="Zoom Out">−</button>
+    <input type="range" id="zoom-slider" min="10" max="400" value="100" title="Zoom">
+    <button class="zbtn" data-cmd="zoomIn" title="Zoom In">+</button>
+    <button class="zbtn" data-cmd="zoomFit" title="Fit slide to current window">⤢</button>
+  </div>
+</div>
+
+<div id="backstage" hidden>
+  <nav class="bs-nav">
+    <button class="bs-cmd" data-cmd="save"><span data-icon="save" data-size="16"></span>Save</button>
+    <button class="bs-cmd" data-cmd="saveAs"><span data-icon="save" data-size="16"></span>Save As</button>
+    <button class="bs-cmd" data-cmd="open"><span data-icon="open" data-size="16"></span>Open</button>
+    <button class="bs-cmd" data-cmd="closeDoc"><span data-icon="close" data-size="16"></span>Close</button>
+    <button class="bs-page" data-bs="info">Info</button>
+    <button class="bs-page" data-bs="recent">Recent</button>
+    <button class="bs-page" data-bs="new">New</button>
+    <button class="bs-page" data-bs="print">Print</button>
+    <button class="bs-page" data-bs="send">Share &amp; Export</button>
+    <button class="bs-page" data-bs="help">Help</button>
+    <button class="bs-cmd" data-cmd="options"><span data-icon="options" data-size="16"></span>Configurations</button>
+    <button class="bs-cmd" data-cmd="exit"><span data-icon="exit" data-size="16"></span>Exit</button>
+  </nav>
+  <section class="bs-content" id="bs-content"></section>
+</div>
+
+<div id="show" hidden><div id="show-stage"></div><div id="show-bar"><button data-sc="prev">◀</button><button data-sc="menu">☰</button><button data-sc="next">▶</button></div><div id="show-curtain"></div></div>
+<div id="menu-layer"></div>
+<div id="modal-layer"></div>
+<div id="print-root"></div>
+
+<script src="../vendor/jszip.min.js"></script>
+<script src="../vendor/cfb.min.js"></script>
+<script src="../web-host.js"></script>
+<script src="../noon-ui.js"></script>
+<script src="../icons.js"></script>
+<script src="../suite/icons-suite.js"></script>
+<script src="../suite/base.js"></script>
+<script src="../ui.js"></script>
+<script src="../i18n.js"></script>
+<script src="../notices.js"></script>
+<script src="../suite/shell.js"></script>
+<script src="model.js"></script>
+<script src="pptx.js"></script>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

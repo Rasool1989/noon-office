@@ -1,0 +1,144 @@
+/* =====================================================================
+   Noon interface — one-row header (File button, pill tabs, document name,
+   round quick buttons) and a ribbon made of cards with their names on top.
+   Turned on by noon-ui.js (body.ui-noon); loaded last by every program.
+   ===================================================================== */
+body.ui-noon {
+  --hdr-h: 40px;
+  --rib-bg: #edf1f0; --card: #ffffff; --card-line: #dfe6e4; --card-label: #6a7f7c;
+  --chip: #f2f5f4; --chip-line: #e1e7e5;
+  --sel-bg: var(--press-top); --sel-ink: var(--brand-2);
+}
+body.ui-noon.scheme-light { --rib-bg: #e9eeed; }
+body.ui-noon.scheme-dark { --rib-bg: #2b3234; --card: #f7f8f8; --card-line: #3c4547; --card-label: #5b6a6c; }
+
+/* ---------------- Header: everything on one row ---------------- */
+body.ui-noon #titlebar {
+  height: var(--hdr-h); gap: 6px; padding-left: 8px; align-items: center;
+  background: var(--brand) !important; border-bottom: 1px solid rgba(0, 0, 0, .08);
+}
+body.ui-noon[dir=rtl] #titlebar, html[dir=rtl] body.ui-noon #titlebar { padding-left: 0; padding-right: 140px; }
+html.web body.ui-noon #titlebar { padding-left: 8px; padding-right: 8px; }
+body.ui-noon .tb-left { display: contents; }
+body.ui-noon .app-ico { order: 0; margin: 0; width: 28px; height: 28px; display: grid; place-items: center; flex: none; border-radius: 8px; background: rgba(255, 255, 255, .14); }
+body.ui-noon .app-ico svg { width: 20px; height: 20px; }
+body.ui-noon.scheme-light .app-ico { background: #e3e9e7; }
+
+body.ui-noon #tabstrip {
+  order: 1; flex: 0 1 auto; min-width: 0; height: var(--hdr-h); align-items: center; gap: 2px; padding: 0 !important;
+  background: transparent !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; z-index: auto;
+}
+body.ui-noon #tabstrip::-webkit-scrollbar { display: none; }
+body.ui-noon #tabstrip .tab-spacer { display: none; }
+body.ui-noon #file-tab {
+  height: 28px; margin: 0 6px 0 0; padding: 0 14px 0 11px !important; border-radius: 999px !important; flex: none;
+  display: inline-flex; align-items: center; gap: 7px; font-weight: 600;
+}
+html[dir=rtl] body.ui-noon #file-tab { margin: 0 0 0 6px; padding: 0 11px 0 14px !important; }
+body.ui-noon #file-tab::before {
+  content: ""; width: 11px; height: 9px; flex: none;
+  background: linear-gradient(currentColor 0 0) 0 0 / 100% 1.6px no-repeat, linear-gradient(currentColor 0 0) 0 50% / 100% 1.6px no-repeat, linear-gradient(currentColor 0 0) 0 100% / 100% 1.6px no-repeat;
+}
+body.ui-noon #tabstrip .tab {
+  height: 28px !important; margin: 0 !important; padding: 0 13px !important; border-radius: 999px !important; flex: none;
+  color: var(--tab-text) !important; opacity: .9; font-weight: 500;
+}
+body.ui-noon #tabstrip .tab:hover:not(.active) { background: rgba(255, 255, 255, .13) !important; opacity: 1; }
+body.ui-noon #tabstrip .tab.active { background: #fff !important; color: var(--brand-2) !important; opacity: 1; font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+body.ui-noon.scheme-light #tabstrip .tab:hover:not(.active) { background: #e1e7e5 !important; }
+body.ui-noon.scheme-light #tabstrip .tab.active { box-shadow: 0 0 0 1px #d4dcd9; color: #1f3b39 !important; }
+body.ui-noon.scheme-dark #tabstrip .tab.active { color: #1f3b39 !important; }
+body.ui-noon #tabstrip .tab.contextual { background: transparent !important; color: var(--accent) !important; box-shadow: inset 0 0 0 1.5px var(--accent); opacity: 1; }
+body.ui-noon #tabstrip .tab.contextual.active { background: var(--accent) !important; color: var(--accent-ink) !important; box-shadow: none; }
+body.ui-noon.scheme-light #tabstrip .tab.contextual { color: #8a5a00 !important; }
+
+body.ui-noon #doc-title {
+  order: 2; position: static; flex: 0 1 auto; min-width: 0; max-width: 30%; margin-inline-start: auto; padding: 5px 13px !important; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); font-size: 12px; line-height: 16px; text-align: center;
+}
+body.ui-noon.scheme-light #doc-title { background: #e6ebea; }
+body.ui-noon #qat, body.ui-noon .tb-end { order: 3; display: flex; align-items: center; gap: 4px; border: none !important; padding: 0 !important; flex: none; }
+body.ui-noon .tb-end { order: 4; gap: 2px; }
+body.ui-noon #titlebar .qbtn {
+  width: 28px; height: 28px; margin: 0; border-radius: 50% !important; border: none;
+  background: rgba(255, 255, 255, .94);
+}
+body.ui-noon #titlebar .qbtn:hover { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+body.ui-noon.scheme-light #titlebar .qbtn { background: #fff; box-shadow: 0 0 0 1px #d4dcd9; }
+body.ui-noon #titlebar .qbtn.qat-more { width: 20px; background: transparent; }
+body.ui-noon #titlebar .qbtn.qat-more:hover { background: rgba(255, 255, 255, .15); box-shadow: none; }
+body.ui-noon .tb-end .mini-btn { width: 28px; height: 28px; margin: 0; border-radius: 50%; border: none; background: rgba(255, 255, 255, .94); }
+body.ui-noon .tb-end .mini-btn svg { filter: none !important; }
+body.ui-noon .tb-end .mini-btn:hover { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+body.ui-noon.scheme-light .tb-end .mini-btn { background: #fff; box-shadow: 0 0 0 1px #d4dcd9; }
+body.ui-noon.scheme-light #zoom-slider { accent-color: #0f6b6f; }
+
+/* the header is the window's drag area; its controls stay clickable */
+body.ui-noon #tabstrip { -webkit-app-region: drag; }
+body.ui-noon #tabstrip button, body.ui-noon #qat, body.ui-noon .tb-end { -webkit-app-region: no-drag; }
+html.web body.ui-noon #tabstrip { -webkit-app-region: no-drag; }
+
+/* ---------------- Ribbon: a row of cards ---------------- */
+body.ui-noon #ribbon {
+  height: 106px; background: var(--rib-bg) !important; border-top: none !important;
+  border-bottom: 1px solid var(--card-line) !important; box-shadow: none !important;
+}
+body.ui-noon.ribbon-collapsed.ribbon-peek #ribbon { top: var(--hdr-h); box-shadow: 0 8px 18px rgba(0, 0, 0, .18) !important; }
+body.ui-noon .panel { padding: 6px 8px; gap: 6px; }
+body.ui-noon .group {
+  background: var(--card); border: 1px solid var(--card-line); border-radius: 10px;
+  padding: 0 6px 5px; box-shadow: 0 1px 2px rgba(20, 50, 48, .05);
+}
+body.ui-noon .group::after { display: none; }
+body.ui-noon .glabel {
+  order: -1; height: 19px; padding: 0 22px 0 2px !important; line-height: 19px; text-align: start;
+  font-size: 10.5px; font-weight: 600; letter-spacing: .25px; color: var(--card-label) !important;
+}
+html[dir=rtl] body.ui-noon .glabel { padding: 0 2px 0 22px !important; }
+body.ui-noon .gbody { padding-top: 0; }
+/* the button that opens the full dialog: three dots at the card's top corner */
+body.ui-noon .launcher {
+  top: 2px; right: -2px; left: auto; width: 18px; height: 15px; border: none !important; border-radius: 6px;
+  background: radial-gradient(circle, var(--card-label) 1.1px, transparent 1.4px) 0 50% / 6px 6px repeat-x !important;
+  background-origin: content-box !important; padding: 0 2px !important; opacity: .85;
+}
+html[dir=rtl] body.ui-noon .launcher { right: auto; left: -2px; }
+body.ui-noon .launcher::before, body.ui-noon .launcher::after { display: none; }
+body.ui-noon .launcher:hover { background-color: var(--hover-top) !important; opacity: 1; }
+
+/* buttons: soft rounded fills instead of outlined highlights */
+body.ui-noon #ribbon .rb { border-color: transparent !important; border-radius: 7px; }
+body.ui-noon #ribbon .rb:hover, body.ui-noon #ribbon .rb.menu-open { background: var(--hover-top) !important; }
+body.ui-noon #ribbon .rb:active, body.ui-noon #ribbon .rb.pressed { background: var(--press-top) !important; }
+body.ui-noon #ribbon .rb.checked { background: var(--sel-bg) !important; color: var(--sel-ink); box-shadow: inset 0 0 0 1px var(--press-border) !important; }
+body.ui-noon #ribbon .rb.big { height: 70px; }
+body.ui-noon .split.big { height: 70px; border: none !important; border-radius: 8px; overflow: hidden; }
+body.ui-noon .split.big:hover { background: var(--chip); }
+body.ui-noon .split.big .big-arrow { border-top: none !important; }
+body.ui-noon .split-sm:hover .rb { background: var(--chip) !important; }
+body.ui-noon .split-sm:hover .rb:hover { background: var(--hover-top) !important; }
+body.ui-noon .stack { height: 70px; }
+body.ui-noon .cluster { border: none !important; background: var(--chip) !important; border-radius: 8px; height: 24px; padding: 0 1px; }
+body.ui-noon .vsep { background: var(--card-line); }
+body.ui-noon #ribbon .combo, body.ui-noon #ribbon .spin { border: 1px solid #cfd9d7 !important; border-radius: 7px !important; overflow: hidden; background: #fff; }
+body.ui-noon #ribbon .combo:hover, body.ui-noon #ribbon .combo:focus-within { border-color: var(--press-border) !important; }
+body.ui-noon #ribbon .combo .cbtn { border: none !important; }
+body.ui-noon #ribbon .combo:hover .cbtn { background: var(--hover-top) !important; }
+body.ui-noon .lbl-row { color: var(--card-label); }
+body.ui-noon .gallery { border: none !important; background: var(--chip) !important; border-radius: 9px !important; }
+body.ui-noon .gallery-nav { border: none !important; background: transparent !important; }
+body.ui-noon .gtile { border-radius: 7px !important; border-color: transparent !important; }
+body.ui-noon .gtile.current { background: var(--sel-bg) !important; box-shadow: inset 0 0 0 1px var(--press-border); }
+body.ui-noon .gnav { border-radius: 6px !important; }
+
+/* narrow windows: tighter tabs, then the document name gives way */
+@media (max-width: 1200px) {
+  body.ui-noon #tabstrip .tab { padding: 0 9px !important; }
+  body.ui-noon #file-tab { padding: 0 11px 0 9px !important; }
+  html[dir=rtl] body.ui-noon #file-tab { padding: 0 9px 0 11px !important; }
+  body.ui-noon #doc-title { max-width: 22%; }
+}
+@media (max-width: 1000px) { body.ui-noon #doc-title { display: none; } body.ui-noon #qat { margin-inline-start: auto; } }
+
+/* tab rows in File › Configurations › Customize Ribbon are not header tabs */
+.dlg .tn.tab { color: inherit !important; }
