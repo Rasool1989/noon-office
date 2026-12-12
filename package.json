@@ -1,7 +1,7 @@
 {
   "name": "noon-office",
   "productName": "Noon Office",
-  "version": "2.0.0",
+  "version": "2.0.5",
   "description": "Noon Office: Noon Writer, Noon Sheets, Noon Slides, Noon PDF Reader and Noon PDF Editor with full Arabic support",
   "main": "main.js",
   "author": "Eng Rasool",

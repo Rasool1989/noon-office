@@ -30,16 +30,16 @@ Noon Office opens and saves the standard Office Open XML formats (`.docx`, `.xls
 
 Download the files from the [Releases](../../releases/latest) page.
 
-* **Installer:** run `Noon Office Setup 2.0.0.exe` and follow the wizard. A page shows the five programs so you can choose which to install, whether to add desktop shortcuts, and whether PDF files should open in Noon PDF Reader. It adds a "Noon Office" Start-menu folder and registers the file types of the programs you chose (the previous default program is restored on uninstall). Run the installer again to add or remove programs.
-* **Portable:** unzip `Noon Office-2.0.0-win.zip` anywhere and run `Noon Office.exe` (Noon Writer), or `Noon Office.exe --app=sheets`, `--app=slides`, `--app=pdfreader` or `--app=pdfeditor`.
+* **Installer:** run `Noon Office Setup 2.0.5.exe` and follow the wizard. A page shows the five programs so you can choose which to install, whether to add desktop shortcuts, and whether PDF files should open in Noon PDF Reader. It adds a "Noon Office" Start-menu folder and registers the file types of the programs you chose (the previous default program is restored on uninstall). Run the installer again to add or remove programs.
+* **Portable:** unzip `Noon Office-2.0.5-win.zip` anywhere and run `Noon Office.exe` (Noon Writer), or `Noon Office.exe --app=sheets`, `--app=slides`, `--app=pdfreader` or `--app=pdfeditor`.
 
 Windows SmartScreen may warn because the build is not code-signed — choose **More info → Run anyway**.
 
 ### Linux
 
-* **Ubuntu, Debian, Linux Mint, Zorin, Pop!_OS (recommended):** install `Noon-Office-2.0.0-linux-amd64.deb` by double-clicking it, or with `sudo apt install ./Noon-Office-2.0.0-linux-amd64.deb`. The five programs appear in the applications menu, open their own file types, and can be started from a terminal with `noon-writer`, `noon-sheets`, `noon-slides`, `noon-pdfreader` and `noon-pdfeditor`. Remove with `sudo apt remove noon-office`.
-* **Any other distribution (Fedora, openSUSE, Arch…):** `Noon-Office-2.0.0-linux-x86_64.AppImage` — make it executable (`chmod +x`) and run it; it opens Noon Writer, and the other programs are in File › New. Run it with `--app=sheets`, `--app=slides`, `--app=pdfreader` or `--app=pdfeditor` to start another program directly. On Ubuntu 24.04 and later, use the `.deb` (the AppImage there needs `--no-sandbox`).
-* **Portable:** `Noon-Office-2.0.0-linux-x64.tar.gz` — unpack anywhere and run `noon-office`.
+* **Ubuntu, Debian, Linux Mint, Zorin, Pop!_OS (recommended):** install `Noon-Office-2.0.5-linux-amd64.deb` by double-clicking it, or with `sudo apt install ./Noon-Office-2.0.5-linux-amd64.deb`. The five programs appear in the applications menu, open their own file types, and can be started from a terminal with `noon-writer`, `noon-sheets`, `noon-slides`, `noon-pdfreader` and `noon-pdfeditor`. Remove with `sudo apt remove noon-office`.
+* **Any other distribution (Fedora, openSUSE, Arch…):** `Noon-Office-2.0.5-linux-x86_64.AppImage` — make it executable (`chmod +x`) and run it; it opens Noon Writer, and the other programs are in File › New. Run it with `--app=sheets`, `--app=slides`, `--app=pdfreader` or `--app=pdfeditor` to start another program directly. On Ubuntu 24.04 and later, use the `.deb` (the AppImage there needs `--no-sandbox`).
+* **Portable:** `Noon-Office-2.0.5-linux-x64.tar.gz` — unpack anywhere and run `noon-office`.
 
 On Linux the windows use the desktop's own title bar. Documents keep the same layout as on Windows when the metric-compatible fonts are installed (the `.deb` recommends them): Carlito for Calibri, Caladea for Cambria, Liberation for Arial / Times New Roman / Courier New, and Noto Naskh Arabic for Arabic text. Converting old `.doc`, `.xls` and `.ppt` files uses LibreOffice when it is installed.
 
@@ -68,7 +68,9 @@ Settings (display language, colour scheme, numerals, user name) are shared by al
 
 ## Noon PDF Reader and Noon PDF Editor
 
-* **Reader:** page thumbnails, bookmarks, search, zoom and fit, one or two pages, rotate, night mode, presentation mode, print; fill in PDF forms (including Arabic text) and save them.
+* **Reader:** page thumbnails, bookmarks, search, zoom and fit, one or two pages, rotate, night mode, presentation mode, print; reopens each book at the page where you stopped; fill in PDF forms (including Arabic text) and save them.
+* **Translate (offline):** select English text in a PDF and a small window shows it in Arabic. The translator (Mozilla's Bergamot engine with the Firefox Translations English → Arabic model) runs on the computer, with no internet. Untick "Translate when I select text" to get a small Translate button instead. Right-click selected text for Copy, Translate to Arabic, Select All on This Page and Find; drag the translation window by its title to move it. In the single-file web copies the translation files are not included; use the desktop apps or the web folder version.
+* **Large books:** only the pages near the screen are drawn and kept in memory, so books with thousands of pages open quickly and stay light.
 * **Editor:** edit the PDF's own text, add text boxes, signatures, freehand ink, rectangles, ellipses, lines and arrows, white-out, sticky notes, underline and strike-through, and stamps; insert, delete, rotate and extract pages; merge and split PDFs; undo and redo. Arabic text is shaped and embedded with Noto Naskh Arabic so it looks right in every PDF viewer.
 
 ## Noon Writer

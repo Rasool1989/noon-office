@@ -27,7 +27,7 @@
   E.hasChanges = () => V.pages.some(p => (E.objs[p.id] || []).length) || E.formsTouched;
 
   // ---------------------------------------------------------------- undo
-  const snap = () => JSON.stringify({ pages: V.pages.map(p => ({ id: p.id, src: p.src, index: p.index, rot: p.rot, blank: p.blank, origRot: p.origRot, view: p.view })), objs: E.objs, forms: E.forms });
+  const snap = () => JSON.stringify({ pages: V.pages.map(p => p.blank ? { id: p.id, src: p.src, index: p.index, rot: p.rot, blank: p.blank, origRot: p.origRot, view: p.view } : { id: p.id, src: p.src, index: p.index, rot: p.rot, blank: null }), objs: E.objs, forms: E.forms });
   const reg = new Map();                     // every page ever shown, so undo can bring deleted pages back
   E.register = () => { for (const p of V.pages) reg.set(p.id, p); };
   E.capture = () => { E.register(); E.history.push(snap()); if (E.history.length > 120) E.history.shift(); E.future = []; Suite.markDirty(); };

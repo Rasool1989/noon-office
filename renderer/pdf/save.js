@@ -227,6 +227,7 @@
   async function build(pageList) {
     libCache.clear();
     const pages = pageList || V.pages;
+    await V.ensureAll(pages);   // every page's own rotation and size, not the first page's stand-in
     const tx = TX();
     const imgCache = new Map();
     const src0 = V.sources[0];

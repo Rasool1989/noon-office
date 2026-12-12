@@ -114,7 +114,26 @@
     const r = await FW.dialog({ title: t(App.name), width: 360, body: `<p>${esc(t(wrong ? 'The password is wrong. Try again.' : 'This PDF is protected with a password.'))}</p><label>${esc(t('Password:'))} <input type="password" id="pw" style="width:200px"></label>`, onInit: (el) => setTimeout(() => el.querySelector('#pw').focus(), 0) });
     return r.value === 'ok' ? r.el.querySelector('#pw').value : null;
   }
-  App.load = async ({ data, name }) => {
+  // ---------------------------------------------------------------- last reading place of each book
+  const place = { key: null, ready: false, timer: 0 };
+  async function savePlace() {
+    if (!place.key || !place.ready || !V.pages.length) return;
+    const p = V.pages[V.cur], el = p && V.pageEl(p), vw = $('#viewer');
+    const off = el ? Math.max(0, Math.min(0.99, (vw.scrollTop + 8 - el.offsetTop) / Math.max(1, el.offsetHeight))) : 0;
+    try {
+      // merge with what other windows saved, keep the 200 most recent books
+      const cur = (await host.getSettings()) || {};
+      const all = Object.assign({}, cur.pdfPlaces, { [place.key]: { page: V.cur, off: Math.round(off * 1000) / 1000, t: Date.now() } });
+      const keys = Object.keys(all).sort((a, b) => (all[b].t || 0) - (all[a].t || 0));
+      for (const k of keys.slice(200)) delete all[k];
+      FW.settings.pdfPlaces = all;
+      await host.setSettings({ ...cur, pdfPlaces: all });
+    } catch {}
+  }
+  App.savePlace = savePlace;
+  const placeSoon = () => { clearTimeout(place.timer); place.timer = setTimeout(savePlace, 800); };
+  App.load = async ({ data, name, path }) => {
+    clearTimeout(place.timer); place.ready = false; place.key = null;
     V.reset(); E.objs = {}; E.forms = {}; E.formsTouched = false; E.history = []; E.future = []; E.sel = null;
     let res, pw, wrong = false;
     for (;;) {
@@ -130,7 +149,17 @@
     V.build();
     const z = FW.settings.pdfZoom || 'width';
     if (z === 'page' || z === 'width') V.fit(z); else V.setZoom(+z || 1);
-    V.goTo(0);
+    // open the book where the reader stopped last time
+    place.key = path || (name + ':' + (data.byteLength || data.length || 0));
+    const was = (FW.settings.pdfPlaces || {})[place.key];
+    if (was && was.page > 0 && was.page < V.pages.length) {
+      await V.ensure(V.pages[was.page]);
+      const el = V.pageEl(V.pages[was.page]);
+      V.goTo(was.page, { y: el ? (was.off || 0) * el.offsetHeight : 0 });
+      const msg = ar() ? `فُتح الكتاب عند الصفحة ${Suite.digits(String(was.page + 1), true)}، حيث توقفت آخر مرة.` : `Opened at page ${was.page + 1}, where you stopped last time.`;
+      setTimeout(() => FW.status(msg, 5000), 700);   // after the window has finished setting itself up
+    } else V.goTo(0);
+    place.ready = true;
     const hasOl = await V.buildOutline();
     if (hasOl && FW.settings.pdfShowOutline !== false) showPane('outline');
     else showPane('thumbs');
@@ -211,7 +240,7 @@
       const imgs = [];
       for (let k = 0; k < pages.length; k++) {
         const p = pages[k];
-        const proxy = pdf ? await pdf.getPage(k + 1) : p.proxy;
+        const proxy = pdf ? await pdf.getPage(k + 1) : (await V.ensure(p), p.proxy);
         const rot = pdf ? proxy.rotate : V.docRot(p);
         const vp1 = proxy ? proxy.getViewport({ scale: 1, rotation: rot }) : null;
         const w = vp1 ? vp1.width : p.blank.w, h = vp1 ? vp1.height : p.blank.h, sc = 200 / 72;
@@ -243,6 +272,7 @@
   async function presentShow(i) {
     const p = V.pages[i]; if (!p) return;
     present.i = i;
+    await V.ensure(p);
     const c = $('#present-canvas'), W = window.innerWidth, H = window.innerHeight;
     const e = V.sizeAt(p, V.docRot(p)), sc = Math.min(W / e.w, H / e.h), dpr = window.devicePixelRatio || 1;
     c.width = Math.round(e.w * sc * dpr); c.height = Math.round(e.h * sc * dpr); c.style.width = e.w * sc + 'px'; c.style.height = e.h * sc + 'px';
@@ -544,6 +574,8 @@
       }
     } catch {}
     V.init(); E.init(); wireThumbDrag();
+    $('#viewer').addEventListener('scroll', placeSoon, { passive: true });
+    window.addEventListener('beforeunload', () => { if (place.ready) savePlace(); });
     V.onRendered = (p, el) => { E.renderPageObjs(p); E.renderForms(p, el); };
     V.onRelayout = () => { E.renderAll(); };
     // page number box, zoom box and slider

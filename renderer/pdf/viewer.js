@@ -40,13 +40,41 @@
     if (!window.NOON_PDF_ASSETS) { params.standardFontDataUrl = assetUrl('standard_fonts/'); }
     const pdf = await pdfjs.getDocument(params).promise;
     const src = V.sources.push({ pdf, bytes, name }) - 1;
+    // only the first page is read now; the others are read when they come near the screen (V.ensure) and until
+    // then take the first page's size — reading all 2000 pages of a book up front cost seconds and memory
+    const first = await pdf.getPage(1);
     const list = [];
     for (let i = 0; i < pdf.numPages; i++) {
-      const proxy = await pdf.getPage(i + 1);
-      list.push({ id: 'p' + (++seq), src, index: i, rot: 0, blank: null, proxy, origRot: proxy.rotate || 0, view: proxy.view.slice() });
+      list.push({ id: 'p' + (++seq), src, index: i, rot: 0, blank: null, proxy: i ? null : first, origRot: first.rotate || 0, view: first.view.slice() });
     }
     return { src, pages: list, pdf };
   };
+  /** read a page's own details from the PDF (size, rotation) the first time it is needed */
+  V.ensure = (p) => {
+    if (!p || p.blank || p.proxy) return Promise.resolve(p);
+    if (p._loading) return p._loading;
+    const src = V.sources[p.src];
+    if (!src) return Promise.resolve(p);
+    return (p._loading = src.pdf.getPage(p.index + 1).then((proxy) => {
+      const oldW = V.sizeAt(p, V.effRot(p));
+      p.proxy = proxy; p.origRot = proxy.rotate || 0; p.view = proxy.view.slice();
+      delete p._loading;
+      const now = V.sizeAt(p, V.effRot(p));
+      if (Math.abs(now.w - oldW.w) > 0.5 || Math.abs(now.h - oldW.h) > 0.5) {
+        // this page differs from the first one: resize its box, keeping the reading position still
+        const el = V.pageEl(p);
+        if (el) {
+          const vw = viewer(), above = el.offsetTop < vw.scrollTop, h0 = el.offsetHeight;
+          sizePage(p, el);
+          if (above) vw.scrollTop += el.offsetHeight - h0;
+        }
+        const th = $(`#thumbs .th[data-id="${p.id}"] .th-img`);
+        if (th) { const e = V.sizeAt(p, V.docRot(p)); th.style.height = Math.round(112 * e.h / e.w) + 'px'; }
+      }
+      return p;
+    }));
+  };
+  V.ensureAll = async (list) => { for (const p of list || V.pages) if (!p.proxy && !p.blank) await V.ensure(p); };
   V.reset = () => {
     for (const s of V.sources) try { s.pdf.destroy(); } catch {}
     V.sources = []; V.pages = []; V.sel.clear(); V.cur = 0; textCache.clear(); V.findState = null;
@@ -85,20 +113,23 @@
   V.indexOf = (p) => V.pages.indexOf(p);
 
   // ---------------------------------------------------------------- building the page list
-  let io = null;
+  let io = null, fio = null;
   V.build = () => {
     const host = pagesEl();
     host.innerHTML = '';
     host.classList.toggle('two', V.layout === 'two');
     if (io) io.disconnect();
+    if (fio) fio.disconnect();
     io = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) renderPage(e.target); }, { root: viewer(), rootMargin: '700px 0px' });
+    // pages far from the screen give their pixels back (a 2000-page book kept every page it had shown: gigabytes)
+    fio = new IntersectionObserver((ents) => { for (const e of ents) if (!e.isIntersecting) releasePage(e.target); }, { root: viewer(), rootMargin: '2500px 0px' });
     V.pages.forEach((p, i) => {
       const el = document.createElement('div');
       el.className = 'pg'; el.dataset.id = p.id; el.dataset.n = i + 1;
       el.innerHTML = `<canvas class="pg-canvas"></canvas><div class="textLayer"></div><div class="pg-links"></div><div class="pg-doc"><div class="pg-forms"></div><div class="pg-objs"></div></div>`;
       host.appendChild(el);
       sizePage(p, el);
-      io.observe(el);
+      io.observe(el); fio.observe(el);
     });
     V.updateStatus();
     V.buildThumbs();
@@ -114,7 +145,8 @@
     el.dataset.scale = '';
   }
   V.relayout = () => {
-    $$('.pg', pagesEl()).forEach(el => { const p = V.pageById(el.dataset.id); if (p) { sizePage(p, el); el.dataset.rendered = ''; } });
+    const vr = viewer().getBoundingClientRect();
+    $$('.pg', pagesEl()).forEach(el => { const p = V.pageById(el.dataset.id); if (!p) return; if (el.dataset.rendered) { const r = el.getBoundingClientRect(); if (r.bottom < vr.top - 2500 || r.top > vr.bottom + 2500) releasePage(el); } sizePage(p, el); if (el.dataset.rendered) el.dataset.rendered = 'stale'; });
     // re-render what is visible
     $$('.pg', pagesEl()).forEach(el => { const r = el.getBoundingClientRect(), vr = viewer().getBoundingClientRect(); if (r.bottom > vr.top - 700 && r.top < vr.bottom + 700) renderPage(el); });
     if (V.onRelayout) V.onRelayout();
@@ -122,8 +154,21 @@
 
   // ---------------------------------------------------------------- drawing one page
   const renderTasks = new WeakMap();
+  function releasePage(el) {
+    if (!el.dataset.rendered) return;
+    const old = renderTasks.get(el); if (old) try { old.cancel(); } catch {}
+    renderTasks.delete(el);
+    el.dataset.rendered = '';
+    const c = el.querySelector('.pg-canvas'); c.width = 0; c.height = 0;
+    el.querySelector('.textLayer').innerHTML = ''; el.querySelector('.pg-links').innerHTML = '';
+    el.__textDivs = null;
+    const p = V.pageById(el.dataset.id);
+    if (p && p.proxy) try { p.proxy.cleanup(); } catch {}
+  }
+  V.releasePage = releasePage;
   async function renderPage(el) {
     const p = V.pageById(el.dataset.id); if (!p) return;
+    if (!p.proxy && !p.blank) { await V.ensure(p); if (!p.proxy) return; }
     const key = `${V.zoom}|${V.effRot(p)}|${V.night}`;
     if (el.dataset.rendered === key) return;
     el.dataset.rendered = key;
@@ -146,6 +191,7 @@
     if (el.dataset.rendered !== key) return;
     canvas.width = off.width; canvas.height = off.height;
     canvas.getContext('2d').drawImage(off, 0, 0);
+    off.width = off.height = 0;   // free the work canvas now, not at the next garbage collection
     canvas.style.width = vp.width + 'px'; canvas.style.height = vp.height + 'px';
     // selectable text
     const tl = el.querySelector('.textLayer');
@@ -184,6 +230,7 @@
     if (textCache.has(p.id)) return textCache.get(p.id);
     const pr = (async () => {
       if (p.blank) return { content: { items: [], styles: {} }, items: [], text: '', starts: [] };
+      await V.ensure(p);
       const content = await p.proxy.getTextContent({ includeMarkedContent: false });
       const items = content.items.filter(it => 'str' in it);
       let text = ''; const starts = [];
@@ -221,8 +268,9 @@
   V.currentFromScroll = () => {
     const vw = viewer(), mid = vw.scrollTop + vw.clientHeight * 0.35;
     const els = $$('.pg', pagesEl());
-    let best = 0;
-    for (let i = 0; i < els.length; i++) { if (els[i].offsetTop <= mid) best = i; else break; }
+    // pages go down the screen in order: halve the search instead of measuring all of them on every scroll
+    let lo = 0, hi = els.length - 1, best = 0;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (els[m].offsetTop <= mid) { best = m; lo = m + 1; } else hi = m - 1; }
     if (best !== V.cur) { V.cur = best; V.updateStatus(); V.markThumb(); }
   };
   V.setZoom = (z, mode) => {
@@ -252,17 +300,20 @@
   };
 
   // ---------------------------------------------------------------- thumbnails & bookmarks
-  let tio = null;
+  let tio = null, tfo = null;
   V.buildThumbs = () => {
     const box = $('#thumbs'); box.innerHTML = '';
     if (tio) tio.disconnect();
+    if (tfo) tfo.disconnect();
     tio = new IntersectionObserver((ents) => { for (const e of ents) if (e.isIntersecting) drawThumb(e.target); }, { root: box, rootMargin: '300px 0px' });
+    // thumbnails far out of the pane give their pixels back too
+    tfo = new IntersectionObserver((ents) => { for (const e of ents) if (!e.isIntersecting && e.target.dataset.done) { const c = e.target.querySelector('canvas'); c.width = 0; c.height = 0; e.target.dataset.done = ''; } }, { root: box, rootMargin: '3000px 0px' });
     V.pages.forEach((p, i) => {
       const d = document.createElement('div');
       d.className = 'th'; d.dataset.id = p.id; d.draggable = !!V.canEdit;
       const e = V.sizeAt(p, V.docRot(p)), w = 112, h = Math.round(w * e.h / e.w);
       d.innerHTML = `<div class="th-img" style="width:${w}px;height:${h}px"><canvas></canvas></div><div class="th-no">${i + 1}</div>`;
-      box.appendChild(d); tio.observe(d);
+      box.appendChild(d); tio.observe(d); tfo.observe(d);
     });
     V.markThumb();
   };
@@ -274,6 +325,7 @@
     c.width = Math.round(w); c.height = Math.round(e.h * s);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
     if (p.blank) return;
+    await V.ensure(p);
     try { await p.proxy.render({ canvasContext: g, viewport: p.proxy.getViewport({ scale: s, rotation: V.docRot(p) }) }).promise; } catch {}
   }
   V.refreshThumb = (p) => { const d = $(`#thumbs .th[data-id="${p.id}"]`); if (d) { d.dataset.done = ''; drawThumb(d); } };
