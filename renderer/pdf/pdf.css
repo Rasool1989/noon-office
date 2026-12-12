@@ -1,3 +1,4 @@
+@font-face { font-family: "Noto Naskh Arabic"; src: url("fonts/NotoNaskhArabic-Regular.ttf"); font-display: swap; }
 /* Noon PDF Reader / Editor */
 body.app-pdfreader .ed-only, body.app-pdfeditor .rd-only { display: none !important; }
 #app-ico svg { display: block; }
@@ -75,7 +76,7 @@ body.tool-hand .ob { pointer-events: none; }
 .ob-path svg { overflow: visible; }
 .ob-path .hit { pointer-events: stroke; cursor: move; }
 .ob-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-.mk-hl { position: absolute; mix-blend-mode: multiply; pointer-events: auto; cursor: pointer; }
+.mk-hl { position: absolute; mix-blend-mode: multiply; opacity: .42; pointer-events: auto; cursor: pointer; }
 .mk-ln { position: absolute; pointer-events: none; }
 .mk-hit { position: absolute; pointer-events: auto; cursor: pointer; }
 .ob-mark.sel { outline: none; }
@@ -136,3 +137,34 @@ body.app-pdfreader.scheme-light, body.app-pdfeditor.scheme-light { --brand: #f4f
 body.app-pdfreader.scheme-dark, body.app-pdfeditor.scheme-dark { --brand: #23292b; --brand-2: #1b2022; }
 body.app-pdfreader .tab.active { color: #8a2820 !important; }
 body.app-pdfeditor .tab.active { color: #472d7e !important; }
+
+/* the window turns selection off for its buttons and menus (styles.css); the page text must stay selectable */
+.textLayer, .textLayer :is(span, br) { user-select: text; -webkit-user-select: text; }
+
+/* ---- translate pop-up (offline English → Arabic) ---- */
+.tr-pop { position: fixed; z-index: 9000; width: min(420px, calc(100vw - 16px)); background: #fff; color: #1d2b2a; border: 1px solid #c9d6d4; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.18); font: 13px/1.45 "Segoe UI", system-ui, sans-serif; user-select: text; -webkit-user-select: text; overflow: hidden; }
+.tr-head { display: flex; align-items: center; gap: 8px; padding: 7px 8px 7px 12px; background: var(--brand, #0f6b6f); color: var(--brand-ink, #fff); user-select: none; cursor: move; }
+.tr-dir { font-weight: 600; }
+.tr-off { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: rgba(255,255,255,.18); }
+.tr-x { margin-inline-start: auto; background: none; border: none; color: inherit; font-size: 14px; width: 24px; height: 24px; border-radius: 5px; cursor: pointer; }
+.tr-x:hover { background: rgba(255,255,255,.2); }
+.tr-src { padding: 8px 12px 0; color: #6a7a78; font-size: 12px; max-height: 64px; overflow: hidden; }
+.tr-out { padding: 8px 12px 10px; font: 17px/1.7 "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; max-height: 45vh; overflow: auto; white-space: pre-wrap; }
+.tr-wait { color: #6a7a78; font-size: 13px; }
+.tr-wait::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-inline-end: 8px; vertical-align: -2px; border: 2px solid #c9d6d4; border-top-color: var(--brand, #0f6b6f); border-radius: 50%; animation: tr-spin .8s linear infinite; }
+@keyframes tr-spin { to { transform: rotate(360deg); } }
+.tr-err { color: #a33; font-size: 13px; }
+.tr-foot { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-top: 1px solid #e3ebea; background: #f6f9f8; user-select: none; }
+.tr-auto { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #4b5b59; cursor: pointer; }
+.tr-copy { margin-inline-start: auto; }
+.tr-chip { position: fixed; z-index: 9000; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 5px; border: none; border-radius: 14px; background: var(--brand, #0f6b6f); color: #fff; font: 600 12px "Segoe UI", system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.2); cursor: pointer; }
+.tr-chip:hover { filter: brightness(1.1); }
+.tr-glyph { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent, #f2b52b); color: var(--accent-ink, #3b2a00); font: 700 13px "Noto Naskh Arabic", Tahoma, sans-serif; }
+.tr-glyph.sm { width: 16px; height: 16px; font-size: 11px; }
+/* the title bar is a window-drag area: the pop-up and its button must take clicks even over it */
+.tr-pop, .tr-chip, .tr-pop * { -webkit-app-region: no-drag; }
+.tr-pop.dragging { opacity: .92; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
+body.scheme-dark .tr-pop { background: #263033; color: #e6eeec; border-color: #3a4649; }
+body.scheme-dark .tr-src, body.scheme-dark .tr-wait { color: #9fb0ad; }
+body.scheme-dark .tr-foot { background: #1f282a; border-color: #3a4649; }
+body.scheme-dark .tr-auto { color: #c3d0cd; }

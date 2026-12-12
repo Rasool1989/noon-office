@@ -428,8 +428,23 @@
         const startPg = (range.startContainer.parentElement || range.startContainer).closest && (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement).closest('.pg');
         if (!startPg) return;
         const byPage = new Map();
-        for (const r of range.getClientRects()) {
-          if (r.width < 1 || r.height < 1) continue;
+        // only the glyphs' own boxes: the range's element boxes (whole spans, the text layer's end
+        // marker) are taller or wider than the words and made the marks spill over the page
+        const boxes = [];
+        const root = range.commonAncestorContainer.nodeType === 3 ? range.commonAncestorContainer.parentNode : range.commonAncestorContainer;
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!range.intersectsNode(n) || !n.data.trim() || !n.parentElement.closest('.textLayer')) continue;
+          const r = document.createRange();
+          r.setStart(n, n === range.startContainer ? range.startOffset : 0);
+          r.setEnd(n, n === range.endContainer ? range.endOffset : n.data.length);
+          if (r.collapsed || !r.toString().trim()) continue;
+          for (const b of r.getClientRects()) if (b.width >= 1 && b.height >= 1) boxes.push(b);
+        }
+        // drop boxes far taller than the usual line (big symbols, odd spans)
+        const hs = boxes.map((b) => b.height).sort((a, b) => a - b), med = hs[Math.floor(hs.length / 2)] || 0;
+        for (const r of boxes) {
+          if (med && r.height > med * 1.8) continue;
           const pgEl = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).map(n => n.closest && n.closest('.pg')).find(Boolean);
           if (!pgEl) continue;
           const p = V.pageById(pgEl.dataset.id);

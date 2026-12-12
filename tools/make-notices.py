@@ -14,6 +14,7 @@ TEXTS = {
     'OFL-1.1 (Noto)': ('SIL Open Font License 1.1 — Noto Naskh Arabic', read('renderer', 'pdf', 'fonts', 'OFL.txt')),
     'OFL-1.1 (Liberation)': ('SIL Open Font License 1.1 — Liberation Sans', read('renderer', 'pdf', 'standard_fonts', 'LICENSE_LIBERATION')),
     'BSD-3-Clause (Foxit)': ('BSD 3-Clause License — Foxit fonts', read('renderer', 'pdf', 'standard_fonts', 'LICENSE_FOXIT')),
+    'MPL-2.0': ('Mozilla Public License 2.0', read('renderer', 'pdf', 'translate', 'LICENSE-MPL-2.0.txt')),
     'Zlib': ('zlib License', read('tools', 'licenses', 'Zlib.txt')),
     'Bitstream-Vera': ('Bitstream Vera Fonts License', read('tools', 'licenses', 'Bitstream-Vera.txt')),
     'BSD-3-Clause (ieee754)': ('BSD 3-Clause License — ieee754', read('tools', 'licenses', 'BSD-3-Clause-ieee754.txt')),
@@ -81,6 +82,16 @@ COMPONENTS = [
      'Copyright (c) 2021 Jason Johnston', 'https://github.com/lojjic/bidi-js', [], ''),
     ('Noto Naskh Arabic', '2.021', 'Arabic font embedded into PDFs that Noon PDF Editor saves', PDF, 'OFL-1.1 (Noto)',
      'Copyright 2022 The Noto Project Authors', 'https://github.com/notofonts/arabic', [], ''),
+    ('Bergamot translator', '0.4.9', 'Offline English → Arabic translation of selected text', PDF, 'MPL-2.0',
+     'Copyright (c) the Bergamot project contributors (University of Edinburgh, Charles University, University of Sheffield, University of Tartu, Mozilla)', 'https://github.com/browsermt/bergamot-translator', [
+         ('Marian NMT', 'MIT', 'Copyright (c) 2016-2021 Marcin Junczys-Dowmunt, the University of Edinburgh, Adam Mickiewicz University, Microsoft'),
+         ('SentencePiece', 'Apache-2.0', 'Copyright (c) 2016 Google Inc.'),
+         ('intgemm', 'MIT', 'Copyright (c) 2017-2020 Kenneth Heafield, Mateusz Chudyk and others'),
+         ('Emscripten runtime code', 'MIT', 'Copyright (c) 2010-2014 Emscripten authors'),
+     ], 'The two worker scripts are joined into renderer/pdf/translate/bergamot-worker.js (see README.txt there); source code is at the homepage above.'),
+    ('Firefox Translations model en→ar', '2.2', 'English → Arabic translation model used by the translator', PDF, 'MPL-2.0',
+     'Copyright (c) Mozilla Foundation and contributors', 'https://github.com/mozilla/translations', [],
+     'Distributed unmodified (files renamed).'),
     ('mdb-reader', '3.2.0', 'Reads Microsoft Access databases for Data › From Access', [S], 'MIT',
      'Copyright (c) 2020 Andi Pätzold', 'https://github.com/andipaetzold/mdb-reader', [
          ('fast-xml-parser 5.12, fast-xml-builder 1.3, strnum 2.5, anynum 1.0, is-unsafe 2.0, xml-naming 0.3, path-expression-matcher 1.6, @nodable/entities 3.1', 'MIT', 'Copyright (c) 2017-2026 Amit Kumar Gupta / Natural Intelligence'),
@@ -111,7 +122,7 @@ COMPONENTS = [
 
 LIC_LABEL = {'MIT': 'MIT License', 'Apache-2.0': 'Apache License 2.0', 'LGPL-2.1': 'GNU LGPL 2.1',
              'Bitstream-Vera': 'Bitstream Vera Fonts License', 'BSD-3-Clause (Foxit)': 'BSD 3-Clause License',
-             'OFL-1.1 (Liberation)': 'SIL Open Font License 1.1', 'OFL-1.1 (Noto)': 'SIL Open Font License 1.1'}
+             'OFL-1.1 (Liberation)': 'SIL Open Font License 1.1', 'OFL-1.1 (Noto)': 'SIL Open Font License 1.1', 'MPL-2.0': 'Mozilla Public License 2.0'}
 
 def build_text():
     out = []
